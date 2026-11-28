@@ -350,8 +350,9 @@ a.sf-list__item:hover { background: var(--sf-paper-2); }
 .sf-date:focus-visible { outline: none; border-color: var(--sf-accent); box-shadow: 0 0 0 3px color-mix(in oklch, var(--sf-accent) 22%, transparent); }
 .sf-check { display: flex; gap: 0.75rem; align-items: flex-start; font-size: 0.92rem; line-height: 1.55; color: var(--sf-ink-2); font-weight: 400; }
 .sf-check input { width: 1.15rem; height: 1.15rem; margin-top: 0.15rem; accent-color: var(--sf-accent); flex-shrink: 0; }
-/* 44px tap target: the visible box stays small, an invisible ring around it takes the tap. */
-.sf-check input[type="checkbox"] { box-sizing: content-box; padding: 0; margin: -0.55rem -0.45rem -0.7rem -0.7rem; border: 0.7rem solid transparent; background-clip: content-box; width: 1.4rem; height: 1.4rem; }
+/* The label is the tap target (Safari draws a native checkbox at its border box, so a transparent border moved the box off the form edge). */
+.sf-check { min-height: 2.75rem; padding-block: 0.5rem; cursor: pointer; }
+.sf-check input[type="checkbox"] { margin: 0.1rem 0 0; width: 1.4rem; height: 1.4rem; }
 .sf-link--tap { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .sf-error { display: flex; align-items: flex-start; gap: 0.55rem; color: var(--sf-error); font-size: 0.92rem; }
 .sf-error .sf-dot { margin-top: 0.4rem; }
@@ -648,3 +649,7 @@ a.sf-list__item:hover { background: var(--sf-paper-2); }
 @media (min-width: 48rem) { .sf-auth__switch { display: none; } }
 /* A page title takes the full row on a phone; its status or actions sit under it instead of squeezing it onto two lines. */
 @media (max-width: 47.99rem) { .sf-pagehead__row > .sf-h1 { flex-basis: 100%; } }
+
+/* A long email or reference above a page title wraps instead of widening the page. */
+.sf-pagehead .sf-kicker { max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
+.sf-pagehead .sf-kicker--plain { text-transform: none; letter-spacing: 0.02em; }

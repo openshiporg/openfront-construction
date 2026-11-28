@@ -18,6 +18,8 @@ export type TradePartnerRegister = {
 function where(companyId: string, search: string, type: string, status?: string) {
   return {
     company: { id: { equals: companyId } },
+    // A client whose only projects are check-run records stays out of the directory (still under Administration > All records).
+    NOT: [{ AND: [{ partnerType: { equals: "owner" } }, { ownedProjects: { some: {} } }, { ownedProjects: { every: { isTestRecord: { equals: true } } } }] }],
     ...(type !== "all" ? { partnerType: { equals: type } } : {}),
     ...(status && status !== "all" ? { status: { equals: status } } : {}),
     ...(search ? { OR: [{ name: { contains: search, mode: "insensitive" } }, { legalName: { contains: search, mode: "insensitive" } }, { email: { contains: search, mode: "insensitive" } }] } : {}),

@@ -57,11 +57,11 @@ function SignInChoices({ site, service, from }: { site: PublicConstructionSite |
   return <AuthChoices signupAllowed={Boolean(site)} service={service} from={from} />;
 }
 
-function PageHead({ kicker, title, actions, back }: { kicker?: string; title: string; actions?: React.ReactNode; back?: React.ReactNode }) {
+function PageHead({ kicker, title, actions, back, plainKicker }: { kicker?: string; title: string; actions?: React.ReactNode; back?: React.ReactNode; plainKicker?: boolean }) {
   return <header className="sf-pagehead">
     <div className="sf-wrap">
       {back ? <div className="sf-back">{back}</div> : null}
-      {kicker ? <p className="sf-kicker">{kicker}</p> : null}
+      {kicker ? <p className={plainKicker ? "sf-kicker sf-kicker--plain" : "sf-kicker"}>{kicker}</p> : null}
       <div className="sf-pagehead__row" style={{ justifyContent: "space-between" }}>
         <h1 className="sf-display sf-h1">{title}</h1>
         {actions}
@@ -86,7 +86,7 @@ export async function AccountPage({ searchParams }: { searchParams: Promise<{ se
   const pages = Math.max(1, Math.ceil(total / CUSTOMER_REQUEST_PAGE_SIZE));
   return <PublicShell site={site} account current="/account">
     <main>
-      <PageHead kicker={user ? user.email : from === "/portal" ? "Client portal" : undefined} title={user ? `Hi, ${user.name.split(" ")[0] || "there"}` : "Account"} actions={user ? <SignOut /> : undefined} />
+      <PageHead plainKicker={Boolean(user)} kicker={user ? user.email : from === "/portal" ? "Client portal" : undefined} title={user ? `Hi, ${user.name.split(" ")[0] || "there"}` : "Account"} actions={user ? <SignOut /> : undefined} />
       <section className="sf-section">
         <div className="sf-wrap sf-stack sf-stack--lg">
           {service && <section className="sf-panel sf-stack" aria-labelledby="service-request-title">

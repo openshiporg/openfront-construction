@@ -26,7 +26,7 @@ function CatalogRow({ reference, title, status, meta, control, editor }: { refer
         {control}
       </div>
       <details className="group rounded-[6px] border">
-        <summary className="cursor-pointer list-none px-3 py-2 text-xs font-medium text-muted-foreground [&::-webkit-details-marker]:hidden"><span className="group-open:hidden">Edit</span><span className="hidden group-open:inline">Close</span></summary>
+        <summary className="cursor-pointer list-none px-3 py-2 text-xs font-medium text-muted-foreground max-sm:flex max-sm:min-h-11 max-sm:items-center [&::-webkit-details-marker]:hidden"><span className="group-open:hidden">Edit</span><span className="hidden group-open:inline">Close</span></summary>
         <div className="border-t">{editor}</div>
       </details>
     </li>

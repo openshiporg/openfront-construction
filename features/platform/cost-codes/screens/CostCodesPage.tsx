@@ -80,7 +80,7 @@ export async function CostCodesPage({ searchParams }: { searchParams: Promise<Re
               <CostCodeActiveToggle id={code.id} isActive={code.isActive} />
             </div>
             <details className="group rounded-[6px] border">
-              <summary className="cursor-pointer list-none px-3 py-2 text-xs font-medium text-muted-foreground [&::-webkit-details-marker]:hidden"><span className="group-open:hidden">Edit</span><span className="hidden group-open:inline">Close</span></summary>
+              <summary className="cursor-pointer list-none px-3 py-2 text-xs font-medium text-muted-foreground max-sm:flex max-sm:min-h-11 max-sm:items-center [&::-webkit-details-marker]:hidden"><span className="group-open:hidden">Edit</span><span className="hidden group-open:inline">Close</span></summary>
               <div className="border-t"><CostCodeForm values={code} /></div>
             </details>
           </li>

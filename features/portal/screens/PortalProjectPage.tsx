@@ -6,6 +6,7 @@ import { MerchantMark } from "@/features/portal/components/MerchantMark";
 import { getPortalInbox } from "@/features/portal/data";
 import { getPayableClaims } from "@/features/portal/payments/actions";
 import { PayClaims } from "@/features/portal/payments/PayClaims";
+import { ViewerTime } from "@/features/dashboard/components/ViewerTime";
 import { keystoneClient } from "@/features/dashboard/lib/keystoneClient";
 import { Empty, Pill, Status, Track, readableStatus, statusDot } from "@/features/storefront/components/ui";
 
@@ -71,7 +72,7 @@ export async function PortalProjectPage({ projectId, tool = "overview", paymentI
           <section aria-labelledby="shared-work-title" className="sf-stack">
             <div className="sf-panel__head" style={{ marginBottom: 0 }}>
               <h2 id="shared-work-title" className="sf-panel__title">Shared records <span className="sf-mono sf-small">{workspace.items.length}</span></h2>
-              <span className="sf-small sf-mono">{new Date(workspace.generatedAt).toLocaleString()}</span>
+              <span className="sf-small sf-mono">As of <ViewerTime value={workspace.generatedAt} style="datetime" /></span>
             </div>
             {workspace.items.length === 0 ? <Empty title="No shared records here" /> : (
               <ul className="sf-list">

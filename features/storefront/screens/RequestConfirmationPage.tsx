@@ -1,3 +1,4 @@
+import { ViewerTime } from "@/features/dashboard/components/ViewerTime";
 import { notFound } from "next/navigation";
 
 import { PublicShell } from "../components/PublicShell";
@@ -28,7 +29,7 @@ export async function RequestConfirmationPage({ reference }: { reference: string
             <div className="sf-ticket__body">
               <dl className="sf-spec">
                 <div><dt>Type</dt><dd>{readable(receipt.kind)}</dd></div>
-                <div><dt>Received</dt><dd className="sf-mono">{new Date(receipt.submittedAt).toLocaleString()}</dd></div>
+                <div><dt>Received</dt><dd className="sf-mono"><ViewerTime value={receipt.submittedAt} style="datetime" /></dd></div>
               </dl>
               <Track wrap>
                 <Pill href="/" variant="raised">Home</Pill>
