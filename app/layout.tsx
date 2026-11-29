@@ -23,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     ...site,
     title: { default: String((site.title as { absolute: string }).absolute), template: "%s" },
-    icons: { icon: [{ url: "/favicon.svg", type: "image/svg+xml" }] },
+    icons: { icon: [{ url: "/favicon.ico", sizes: "32x32" }, { url: "/favicon.svg", type: "image/svg+xml" }], apple: [{ url: "/icon-192.png" }] },
   };
 }
 
