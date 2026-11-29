@@ -1,3 +1,4 @@
+import { paymentTitle } from "./construction";
 import { hasProjectPermission } from "../access";
 import { resourceLogDetail, type ResourceContext } from "./resource-activity";
 import { recordAllowedTransitions } from "./construction";
@@ -9,6 +10,7 @@ type DetailItem = { kind: string; reference: string; title: string; status: stri
 type Config = { listKey: string; permission: Permission; query: string; reference: string; title: string; evidence?: (record: Record<string, unknown>) => DetailItem[] };
 const MAX_INSPECTION_CORRECTIVE_ACTION_DETAILS = 100;
 function text(value: unknown, fallback = "") { return typeof value === "string" && value ? value : fallback; }
+function readableValue(value: unknown) { const words = String(value).replaceAll("_", " "); return words.charAt(0).toUpperCase() + words.slice(1); }
 function relation(value: unknown) { return value && typeof value === "object" ? value as Record<string, unknown> : {}; }
 function rows(value: unknown) { return Array.isArray(value) ? value as Array<Record<string, unknown>> : []; }
 function date(value: unknown) { return value instanceof Date ? value.toISOString() : value ? String(value) : null; }
@@ -291,6 +293,7 @@ export async function constructionRecordDetail(
     const rendered = key.endsWith("Minor") ? money(value, currency)
       : ["tradePartner", "responsiblePartner", "ballInCourt", "assignedTo"].includes(key) ? text(relation(value).name)
       : key.endsWith("At") || key === "dueAt" || key.startsWith("period") ? date(value) ?? ""
+      : ["status", "priority", "severity", "direction"].includes(key) ? readableValue(value)
       : String(value);
     return rendered ? [{ label, value: rendered }] : [];
   });
@@ -300,11 +303,11 @@ export async function constructionRecordDetail(
       where: { project: { id: { equals: projectId } }, targetType: { equals: config.listKey }, targetId: { equals: recordId } },
       take: 100, orderBy: { requestedAt: "desc" }, query: "id action status targetStatus reason requestedAt actorUser { name } requestedBy { name }",
     });
-    history = actions.map(row => item("Audit action", row, text(relation(row.actorUser).name, text(relation(row.requestedBy).name)), `${text(row.action)} · ${text(row.reason)}`, row.status, row.requestedAt));
+    history = actions.map(row => item("Audit action", row, text(relation(row.actorUser).name, text(relation(row.requestedBy).name)), [readableValue(text(row.action).replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase()), text(row.reason)].filter(Boolean).join(" · "), row.status, row.requestedAt));
   }
   return {
     id: String(record.id), recordType, listKey: config.listKey,
-    reference: text(record[config.reference]), title: text(record[config.title], config.listKey), status: text(record.status, "recorded"),
+    reference: text(record[config.reference]), title: config.listKey === "Payment" ? paymentTitle(record[config.title], text(relation(record.tradePartner).name)) : text(record[config.title], config.listKey), status: text(record.status, "recorded"),
     fields, evidence: linkChildren(config.evidence?.(record) ?? []), history: history.map(entry => ({ ...entry, recordType: null, recordId: null })),
     allowedTransitions: session.authType === "api_key" ? [] : recordAllowedTransitions(session, config.listKey, text(record.status), companyId, projectId),
   };

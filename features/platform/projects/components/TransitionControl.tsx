@@ -14,7 +14,7 @@ export function TransitionControl({ projectId, item }: { projectId: string; item
   const { state, action, pending, idempotencyKey } = useKeyedCommand(transitionConstructionItem);
   // The status form stays folded until asked for: a queue of records should read as a list, not a wall of forms.
   const [open, setOpen] = useState(false);
-  if (!options.length) return <span className="text-xs text-muted-foreground">No next step</span>;
+  if (!options.length) return <span className="text-xs text-muted-foreground">{["Audit event", "Saved action"].includes(item.kind) ? "—" : "No next step"}</span>;
   if (!open && state.status !== "error") {
     return (
       <div className="grid gap-1">

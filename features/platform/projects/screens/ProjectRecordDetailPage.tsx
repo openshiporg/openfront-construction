@@ -42,13 +42,20 @@ export async function ProjectRecordDetailPage({ projectId, recordType, recordId 
       )}
       <Panel id="record-details" title="Details" padded={false}>
         {detail.fields.length
-          ? <dl className="grid sm:grid-cols-2">{detail.fields.map(field => <div key={field.label} className="min-w-0 border-b px-4 py-3 sm:odd:border-r md:px-5"><dt className="text-xs text-muted-foreground">{field.label}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-sm font-medium">{field.value}</dd></div>)}</dl>
+          ? <dl className="grid sm:grid-cols-2">{detail.fields.map(field => <div key={field.label} className="min-w-0 border-b px-4 py-3 sm:odd:border-r md:px-5"><dt className="text-xs text-muted-foreground">{field.label}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-sm font-medium"><FieldValue value={field.value} /></dd></div>)}</dl>
           : <div className="p-4 md:p-5"><EmptyState compact title="No additional details" /></div>}
       </Panel>
       <Panel id="evidence" title="Related records" icon={Link2} padded={false}><EvidenceList projectId={projectId} items={detail.evidence} empty="No related records" /></Panel>
       <Panel id="history" title="History" icon={History} padded={false}><EvidenceList projectId={projectId} items={detail.history} empty="No history" timeline /></Panel>
     </PlatformPage>
   );
+}
+
+/** Stored instants read as dates: a midnight-UTC value is a calendar day, anything else a time in the viewer's zone. */
+function FieldValue({ value }: { value: string }) {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/.test(value)) return <>{value}</>;
+  if (/T00:00:00(\.0+)?Z$/.test(value)) return <>{new Date(value).toLocaleDateString("en-US", { timeZone: "UTC", year: "numeric", month: "short", day: "numeric" })}</>;
+  return <ViewerTime value={value} style="datetime" />;
 }
 
 function EvidenceList({ projectId, items, empty, timeline = false }: { projectId: string; items: ConstructionRecordEvidence[]; empty: string; timeline?: boolean }) {

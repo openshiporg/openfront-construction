@@ -45,6 +45,19 @@ function text(value: unknown, fallback = ""): string {
   return typeof value === "string" ? value : fallback;
 }
 
+/** A card processor's own id (Stripe cs_…, pi_…) is not a name staff should read. */
+export function paymentTitle(reference: unknown, fallback = ""): string {
+  const value = text(reference).trim();
+  if (!value || /^(cs|pi|ch|py|seti|in|re)_/.test(value) || /^https?:/i.test(value)) return fallback || "Online payment";
+  return value;
+}
+
+/** "requestDrawingRevisionUpload" reads as "Request drawing revision upload". */
+function plainName(value: unknown): string {
+  const words = text(value).replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[_:.-]+/g, " ").trim().toLowerCase();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : "";
+}
+
 function idOf(value: unknown): string {
   return text((value as { id?: unknown } | null)?.id);
 }
@@ -439,7 +452,7 @@ const specs: Record<string, readonly ToolSpec[]> = {
     { listKey: "RFI", kind: "RFI aging", query: "id number subject status dueAt ballInCourt { name }", map: r => item({ kind: "RFI aging", record: r, reference: r.number, title: r.subject, status: r.status, dueAt: r.dueAt, owner: r.ballInCourt }) },
     { listKey: "Submittal", kind: "Submittal aging", query: "id number title status dueAt ballInCourt { name }", map: r => item({ kind: "Submittal aging", record: r, reference: r.number, title: r.title, status: r.status, dueAt: r.dueAt, owner: r.ballInCourt }) },
     { listKey: "ProgressClaim", kind: "Claim aging", query: "id claimNumber status dueAt currentPaymentDueMinor tradePartner { name }", map: r => item({ kind: "Claim aging", record: r, reference: r.claimNumber, title: nameOf(r.tradePartner), status: r.status, dueAt: r.dueAt, owner: r.tradePartner, amount: r.currentPaymentDueMinor }) },
-    { listKey: "Payment", kind: "Payment register", query: "id paymentNumber status paidAt amountMinor reference tradePartner { name }", map: r => item({ kind: "Payment register", record: r, reference: r.paymentNumber, title: text(r.reference, nameOf(r.tradePartner)), status: r.status, dueAt: r.paidAt, owner: r.tradePartner, amount: r.amountMinor }) },
+    { listKey: "Payment", kind: "Payment register", query: "id paymentNumber status paidAt amountMinor reference tradePartner { name }", map: r => item({ kind: "Payment register", record: r, reference: r.paymentNumber, title: paymentTitle(r.reference, nameOf(r.tradePartner)), status: r.status, dueAt: r.paidAt, owner: r.tradePartner, amount: r.amountMinor }) },
     { listKey: "LienWaiver", kind: "Waiver aging", query: "id waiverNumber status throughDate amountMinor tradePartner { name }", map: r => item({ kind: "Waiver aging", record: r, reference: r.waiverNumber, title: nameOf(r.tradePartner), status: r.status, dueAt: r.throughDate, owner: r.tradePartner, amount: r.amountMinor }) },
     { listKey: "LaborEntry", kind: "Labor actual", query: "id workerName workDate regularHours totalCostMinor tradePartner { name }", map: r => item({ kind: "Labor actual", record: r, reference: dateOf(r.workDate), title: `${text(r.workerName)} · ${String(r.regularHours ?? 0)}h`, status: "recorded", dueAt: r.workDate, owner: r.tradePartner, amount: r.totalCostMinor }) },
     { listKey: "SafetyObservation", kind: "Safety aging", query: "id observationNumber title status dueAt assignedTo { name }", map: r => item({ kind: "Safety aging", record: r, reference: r.observationNumber, title: r.title, status: r.status, dueAt: r.dueAt, owner: r.assignedTo }) },
@@ -447,8 +460,8 @@ const specs: Record<string, readonly ToolSpec[]> = {
     { listKey: "CorrectiveAction", kind: "Corrective aging", query: "id actionNumber title status dueAt assignedTo { name }", map: r => item({ kind: "Corrective aging", record: r, reference: r.actionNumber, title: r.title, status: r.status, dueAt: r.dueAt, owner: r.assignedTo }) },
   ],
   audit: [
-    { listKey: "AgentAction", kind: "Audit event", query: "id action status targetType targetId targetStatus reason requestedAt actorUser { name } requestedBy { name }", map: r => item({ kind: "Audit event", record: r, reference: `${text(r.targetType)}:${text(r.targetId)}`, title: text(r.action), status: r.status, dueAt: r.requestedAt, owner: r.actorUser || r.requestedBy }) },
-    { listKey: "IdempotencyKey", kind: "Idempotency", query: "id operation key status resourceType resourceId createdAt", map: r => item({ kind: "Idempotency", record: r, reference: r.key, title: r.operation, status: r.status, dueAt: r.createdAt, owner: r.resourceType }) },
+    { listKey: "AgentAction", kind: "Audit event", query: "id action status targetType targetId targetStatus reason requestedAt actorUser { name } requestedBy { name }", map: r => item({ kind: "Audit event", record: r, reference: plainName(r.targetType), title: plainName(r.action), status: r.status, dueAt: r.requestedAt, owner: r.actorUser || r.requestedBy }) },
+    { listKey: "IdempotencyKey", kind: "Idempotency", query: "id operation key status resourceType resourceId createdAt", map: r => item({ kind: "Saved action", record: r, reference: plainName(r.resourceType), title: plainName(r.operation), status: r.status, dueAt: r.createdAt }) },
   ],
 };
 
@@ -1467,7 +1480,7 @@ const optionSpecs: readonly OptionSpec[] = [
   { kind: "retainageRelease", listKey: "RetainageRelease", read: "canReadBilling", manage: "canManageBilling", query: "id releaseNumber status amountMinor", label: row => text(row.releaseNumber), detail: row => text(row.status), status: row => text(row.status), search: ["releaseNumber"] },
   { kind: "approvalPolicy", listKey: "ApprovalPolicy", read: "canReadAudit", manage: "canManageRoles", query: "id name domain minimumAmountMinor currencyCode isActive approverRole { name }", label: row => text(row.name) || text(row.domain).replaceAll("_", " "), detail: row => [row.isActive ? "Active" : "Inactive", `from ${currencyAmount(row.minimumAmountMinor, row.currencyCode)}`, nameOf(row.approverRole)].filter(Boolean).join(" · "), status: row => (row.isActive ? "active" : "inactive"), search: ["name"] },
   { kind: "approvalRequest", listKey: "ApprovalRequest", read: "canReadAudit", manage: "canReadAudit", query: "id requestNumber status targetType targetStatus", label: row => `${text(row.requestNumber)} · ${text(row.targetType)}`, detail: row => `${text(row.status)} → ${text(row.targetStatus)}`, status: row => text(row.status), search: ["requestNumber"] },
-  { kind: "payment", listKey: "Payment", read: "canReadBilling", manage: "canManageBilling", query: "id paymentNumber status amountMinor reference", label: row => `${text(row.paymentNumber)} · ${text(row.reference)}`, detail: row => text(row.status), status: row => text(row.status), search: ["paymentNumber", "reference"] },
+  { kind: "payment", listKey: "Payment", read: "canReadBilling", manage: "canManageBilling", query: "id paymentNumber status amountMinor reference", label: row => `${text(row.paymentNumber)} · ${paymentTitle(row.reference)}`, detail: row => text(row.status), status: row => text(row.status), search: ["paymentNumber", "reference"] },
 ];
 
 type OptionRow = { id: string; kind: string; label: string; detail: string; parentId: string | null; status: string | null };

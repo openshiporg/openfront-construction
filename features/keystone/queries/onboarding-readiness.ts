@@ -58,7 +58,7 @@ export async function constructionOnboardingReadiness(
     if (!company?.id || company.status !== "active") continue;
     if (!setupPermissions.some(permission => hasCompanyPermission(session, company.id!, permission))) continue;
     const projects = await findMany("Project")({
-      where: { company: { id: { equals: company.id } }, status: { notIn: ["completed", "archived"] } },
+      where: { company: { id: { equals: company.id } }, status: { notIn: ["completed", "archived"] }, isTestRecord: { equals: false } },
       take: MAX_READINESS_PROJECTS, orderBy: { createdAt: "asc" }, query: "id name",
     });
     const firstProjectId = projects[0]?.id ?? null;

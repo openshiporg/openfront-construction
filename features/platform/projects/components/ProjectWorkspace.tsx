@@ -116,9 +116,9 @@ function QueueTitle({ projectId, entry, internal }: { projectId: string; entry: 
   );
 }
 
-function DueDate({ value, status, timeZone }: { value: string | null; status: string; timeZone?: string }) {
+function DueDate({ value, status, timeZone, plain = false }: { value: string | null; status: string; timeZone?: string; plain?: boolean }) {
   if (!value) return <span className="text-muted-foreground">—</span>;
-  const late = isOverdue(value, timeZone) && !["closed", "completed", "approved", "voided", "cancelled", "paid", "settled", "archived"].includes(status);
+  const late = !plain && isOverdue(value, timeZone) && !["closed", "completed", "approved", "voided", "cancelled", "paid", "settled", "archived"].includes(status);
   return <span className={`inline-flex items-center gap-1 tabular-nums ${late ? "font-medium text-rose-700 dark:text-rose-400" : "text-muted-foreground"}`}><CalendarDays className="size-3.5" aria-hidden="true" />{formatDate(value)}</span>;
 }
 
@@ -237,7 +237,7 @@ export function ProjectWorkspace({ canSeeRecords = false, scheduleTimeline, payA
                   <QueueTitle projectId={project.id} entry={entry} internal={internal} />
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="text-muted-foreground">{entry.owner || "Unassigned"}</span>
-                    <DueDate value={entry.dueAt} status={entry.status} timeZone={project.timezone} />
+                    <DueDate value={entry.dueAt} status={entry.status} timeZone={project.timezone} plain={tool === "audit"} />
                   </div>
                   {entry.amountMinor && <p className="text-sm font-semibold tabular-nums">{formatMinor(entry.amountMinor, project.currencyCode)}</p>}
                   <TransitionControl projectId={project.id} item={entry} />
@@ -246,13 +246,13 @@ export function ProjectWorkspace({ canSeeRecords = false, scheduleTimeline, payA
             </ul>
             <div className="relative hidden overflow-x-auto md:block">
               <table className="w-full min-w-[880px] text-left text-sm">
-                <thead className="border-b bg-muted/40 text-xs text-muted-foreground"><tr><th className="px-4 py-2 font-medium">Record</th><th className="px-4 py-2 font-medium">Ball in court</th><th className="px-4 py-2 font-medium">Due</th><th className="px-4 py-2 text-right font-medium">Value</th><th className="px-4 py-2 font-medium">Next step</th></tr></thead>
+                <thead className="border-b bg-muted/40 text-xs text-muted-foreground"><tr><th className="px-4 py-2 font-medium">Record</th><th className="px-4 py-2 font-medium">{tool === "audit" ? "By" : "Ball in court"}</th><th className="px-4 py-2 font-medium">{tool === "audit" ? "Date" : "Due"}</th><th className="px-4 py-2 text-right font-medium">Value</th><th className="px-4 py-2 font-medium">Next step</th></tr></thead>
                 <tbody className="divide-y">
                   {queueItems.map(entry => (
                     <tr key={`${entry.kind}:${entry.id}`} className="align-top transition-colors hover:bg-muted/30">
                       <td className="px-4 py-3"><QueueTitle projectId={project.id} entry={entry} internal={internal} /></td>
                       <td className="px-4 py-3 text-muted-foreground">{entry.owner || "—"}</td>
-                      <td className="px-4 py-3"><DueDate value={entry.dueAt} status={entry.status} timeZone={project.timezone} /></td>
+                      <td className="px-4 py-3"><DueDate value={entry.dueAt} status={entry.status} timeZone={project.timezone} plain={tool === "audit"} /></td>
                       <td className="px-4 py-3 text-right font-medium tabular-nums">{entry.amountMinor ? formatMinor(entry.amountMinor, project.currencyCode) : "—"}</td>
                       <td className="px-4 py-3"><TransitionControl projectId={project.id} item={entry} /></td>
                     </tr>
