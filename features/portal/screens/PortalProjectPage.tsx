@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
 import { getConstructionProjectWorkspace } from "@/features/platform/projects/data";
@@ -23,7 +24,11 @@ const portalTools = [
 
 export async function PortalProjectPage({ projectId, tool = "overview", paymentId, sessionId }: { projectId: string; tool?: string; paymentId?: string; sessionId?: string }) {
   const selectedTool = portalTools.some(entry => entry.slug === tool) ? tool : "overview";
-  const workspace = await getConstructionProjectWorkspace(projectId, selectedTool);
+  // A project id that does not exist, or is not this customer's, is a normal "Page not found".
+  const workspace = await getConstructionProjectWorkspace(projectId, selectedTool).catch(error => {
+    if (error instanceof Error && /not (found|available)|does not have/i.test(error.message)) notFound();
+    throw error;
+  });
   let paymentNotice = "";
   if (paymentId && sessionId && workspace.audience === "external") {
     const checked = await keystoneClient<{ checkPaymentStatus: { status: string } }>(`mutation CheckPayment($projectId: ID!, $paymentId: ID!) { checkPaymentStatus(projectId: $projectId, paymentId: $paymentId) { status } }`, { projectId, paymentId });
