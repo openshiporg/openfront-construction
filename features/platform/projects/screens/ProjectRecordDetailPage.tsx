@@ -61,7 +61,7 @@ function EvidenceList({ projectId, items, empty, timeline = false }: { projectId
           <p className="text-xs text-muted-foreground">{entry.kind}{entry.reference ? ` · ${entry.reference}` : ""}{entry.occurredAt ? <> · <ViewerTime value={entry.occurredAt} style="datetime" /></> : ""}</p>
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
             {entry.recordType && entry.recordId
-              ? <Link href={`${projectToolHref(projectId, "")}/records/${entry.recordType}/${encodeURIComponent(entry.recordId)}`} className="min-w-0 whitespace-pre-wrap break-words text-sm font-medium underline-offset-4 hover:underline">{entry.title}</Link>
+              ? <Link href={`${projectToolHref(projectId, "")}/records/${entry.recordType}/${encodeURIComponent(entry.recordId)}`} className="min-w-0 whitespace-pre-wrap break-words text-sm font-medium underline-offset-4 hover:underline max-sm:-my-3 max-sm:py-3">{entry.title}</Link>
               : <span className="min-w-0 whitespace-pre-wrap break-words text-sm font-medium">{entry.title}</span>}
             <TitleStatus status={entry.status} />
           </div>

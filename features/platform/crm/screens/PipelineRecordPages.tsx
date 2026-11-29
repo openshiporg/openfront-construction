@@ -106,7 +106,7 @@ export async function LeadItemPage({ params }: { params: Promise<{ id: string }>
           ? <p className="p-4 text-sm text-muted-foreground">None yet. <Link className="font-medium text-foreground underline underline-offset-4" href="/dashboard/platform/pipeline/create">New pursuit</Link></p>
           : <ul className="divide-y">{lead.opportunities.map(item => <li key={item.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
             <span className="text-xs text-muted-foreground">{item.number}</span>
-            <Link className="text-sm font-medium underline-offset-4 hover:underline" href={`/dashboard/platform/pipeline/${item.id}`}>{item.name}</Link>
+            <Link className="text-sm font-medium underline-offset-4 hover:underline max-sm:-my-3 max-sm:py-3" href={`/dashboard/platform/pipeline/${item.id}`}>{item.name}</Link>
             <TitleStatus status={item.stage} label={stageLabel(item.stage)} />
           </li>)}</ul>}
       </Panel>

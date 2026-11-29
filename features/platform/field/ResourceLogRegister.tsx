@@ -41,7 +41,7 @@ export function ResourceLogRegister({ projectId, register, searchParams }: { pro
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <StatusDot tone={eventTone[row.eventType] ?? "zinc"} />
-            <Link href={`/dashboard/platform/projects/${encodeURIComponent(projectId)}/records/resource-log/${encodeURIComponent(row.id)}`} className="text-sm font-medium underline-offset-4 hover:underline">{readable(row.eventType)}</Link>
+            <Link href={`/dashboard/platform/projects/${encodeURIComponent(projectId)}/records/resource-log/${encodeURIComponent(row.id)}`} className="text-sm font-medium underline-offset-4 hover:underline max-sm:-my-3 max-sm:py-3">{readable(row.eventType)}</Link>
           </div>
           <p className="mt-0.5 truncate text-xs text-muted-foreground">{row.resourceLabel || readable(row.resourceType)}</p>
         </div>

@@ -109,7 +109,7 @@ function QueueTitle({ projectId, entry, internal }: { projectId: string; entry: 
     <div className="min-w-0">
       <p className="text-xs text-muted-foreground">{entry.kind} · {entry.reference}</p>
       <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-        {href ? <Link href={href} className="inline-flex min-w-0 items-center gap-1 break-words text-sm font-medium underline-offset-4 hover:underline">{entry.title}<ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" /></Link> : <span className="min-w-0 break-words text-sm font-medium">{entry.title}</span>}
+        {href ? <Link href={href} className="inline-flex min-w-0 items-center gap-1 break-words text-sm font-medium underline-offset-4 hover:underline max-sm:-my-3 max-sm:min-w-11 max-sm:py-3">{entry.title || entry.reference}<ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" /></Link> : <span className="min-w-0 break-words text-sm font-medium">{entry.title || entry.reference}</span>}
         <TitleStatus status={entry.status} />
       </div>
     </div>

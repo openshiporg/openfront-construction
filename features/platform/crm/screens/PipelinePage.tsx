@@ -92,7 +92,7 @@ export async function PipelinePage({ searchParams }: { searchParams: Promise<Rec
           const overdue = isOverdue(item);
           return <li key={item.id} className="grid gap-2 px-4 py-3">
             <p className="text-xs text-muted-foreground">{item.number}{item.organization ? ` · ${item.organization}` : ""}</p>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><Link href={`/dashboard/platform/pipeline/${item.id}`} className="text-sm font-medium underline-offset-4 hover:underline">{item.name}</Link><TitleStatus status={item.stage} label={stageLabel(item.stage)} /></div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><Link href={`/dashboard/platform/pipeline/${item.id}`} className="text-sm font-medium underline-offset-4 hover:underline max-sm:-my-3 max-sm:py-3">{item.name}</Link><TitleStatus status={item.stage} label={stageLabel(item.stage)} /></div>
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs"><span className="font-semibold tabular-nums">{formatMinor(item.estimatedValueMinor, item.currencyCode, { whole: true })} · {(item.probabilityBps / 100).toFixed(0)}%</span><span className={overdue ? "font-medium text-rose-700 dark:text-rose-400" : "text-muted-foreground"}>{item.nextActionAt ? `Next ${formatDate(item.nextActionAt)}` : "No next action"}</span></div>
           </li>;
         })}</ul>
@@ -107,7 +107,7 @@ export async function PipelinePage({ searchParams }: { searchParams: Promise<Rec
       {leads.length === 0 ? <div className="p-4 md:p-5"><EmptyState compact title="No open leads" /></div> : <ul className="divide-y">{leads.map(lead => <li key={lead.id} className="grid gap-1 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center md:px-5">
         <div className="min-w-0">
           <p className="text-xs text-muted-foreground">{readable(lead.source)}{lead.organization ? ` · ${lead.organization}` : ""}</p>
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1"><Link href={`/dashboard/platform/pipeline/leads/${lead.id}`} className="text-sm font-medium underline-offset-4 hover:underline">{lead.name || lead.email}</Link><TitleStatus status={lead.status} /></div>
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1"><Link href={`/dashboard/platform/pipeline/leads/${lead.id}`} className="text-sm font-medium underline-offset-4 hover:underline max-sm:-my-3 max-sm:py-3">{lead.name || lead.email}</Link><TitleStatus status={lead.status} /></div>
         </div>
         <span className="text-xs tabular-nums text-muted-foreground">{lead.nextActionAt ? `Next ${formatDate(lead.nextActionAt)}` : ""}</span>
       </li>)}</ul>}
@@ -118,7 +118,7 @@ export async function PipelinePage({ searchParams }: { searchParams: Promise<Rec
       {intake.length === 0 ? <div className="p-4 md:p-5"><EmptyState compact title="No website inquiries" /></div> : <ul className="divide-y">{intake.map(item => <li key={item.id} className="grid gap-1 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center md:px-5">
         <div className="min-w-0">
           <p className="text-xs text-muted-foreground">{item.publicReference} · {readable(item.kind)}</p>
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1"><Link href={`/dashboard/platform/pipeline/requests/${item.id}`} className="text-sm font-medium underline-offset-4 hover:underline">{item.projectName || item.organization || item.contactName}</Link><TitleStatus status={item.status} /></div>
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1"><Link href={`/dashboard/platform/pipeline/requests/${item.id}`} className="text-sm font-medium underline-offset-4 hover:underline max-sm:-my-3 max-sm:py-3">{item.projectName || item.organization || item.contactName}</Link><TitleStatus status={item.status} /></div>
           <p className="mt-0.5 text-xs text-muted-foreground">{item.contactName}{item.organization ? ` · ${item.organization}` : ""}</p>
         </div>
         <span className="text-xs tabular-nums text-muted-foreground">{formatDate(item.submittedAt)}</span>
