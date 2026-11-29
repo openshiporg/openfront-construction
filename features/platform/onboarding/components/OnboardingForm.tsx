@@ -52,8 +52,8 @@ export function OnboardingForm({ onComplete }: { onComplete?(state: CommandState
         <label className={fieldLabelClass}>Planned completion<PlatformDateInput name="completionDate" /></label>
         <label className={fieldLabelClass}>Currency code<input name="currencyCode" required maxLength={3} value="USD" readOnly className={`${inputClass} uppercase`} /></label>
         <label className={`${fieldLabelClass} md:col-span-2`}>Project description<textarea name="projectDescription" maxLength={4000} className={`${textareaClass} min-h-24`} /></label>
-        <label className="flex min-h-11 items-start gap-3 border-t pt-4 text-sm md:col-span-2">
-          <input name="publishFirstProject" type="checkbox" checked={publishFirstProject} onChange={event => setPublishFirstProject(event.target.checked)} className="mt-0.5 size-4" />
+        <label className="relative flex min-h-11 cursor-pointer items-start gap-3 border-t pt-4 text-sm md:col-span-2">
+          <input name="publishFirstProject" type="checkbox" checked={publishFirstProject} onChange={event => setPublishFirstProject(event.target.checked)} className="absolute inset-0 size-full cursor-pointer opacity-0 peer" /><span aria-hidden="true" className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-[3px] border border-input bg-background text-[11px] leading-none text-background peer-checked:border-foreground peer-checked:bg-foreground">✓</span>
           <span className="font-medium">Publish a curated public project entry</span>
         </label>
         {publishFirstProject && <>

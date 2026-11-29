@@ -351,8 +351,14 @@ a.sf-list__item:hover { background: var(--sf-paper-2); }
 .sf-check { display: flex; gap: 0.75rem; align-items: flex-start; font-size: 0.92rem; line-height: 1.55; color: var(--sf-ink-2); font-weight: 400; }
 .sf-check input { width: 1.15rem; height: 1.15rem; margin-top: 0.15rem; accent-color: var(--sf-accent); flex-shrink: 0; }
 /* The label is the tap target (Safari draws a native checkbox at its border box, so a transparent border moved the box off the form edge). */
-.sf-check { min-height: 2.75rem; padding-block: 0.5rem; cursor: pointer; }
-.sf-check input[type="checkbox"] { margin: 0.1rem 0 0; width: 1.4rem; height: 1.4rem; }
+.sf-check { position: relative; min-height: 2.75rem; padding-block: 0.5rem; cursor: pointer; }
+/* The real checkbox covers the whole row (so the row is the tap target); the drawn box sits before the text. */
+.sf-check input[type="checkbox"] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.sf-check > input[type="checkbox"] + span { position: relative; padding-left: 2.15rem; }
+.sf-check > input[type="checkbox"] + span::before { content: ""; position: absolute; left: 0; top: 0.05rem; width: 1.4rem; height: 1.4rem; box-sizing: border-box; border: 1px solid var(--sf-muted); border-radius: 4px; display: grid; place-items: center; font-size: 0.95rem; line-height: 1; color: var(--sf-paper); }
+.sf-check > input[type="checkbox"]:checked + span::before { content: "✓"; background: var(--sf-brass); border-color: var(--sf-brass); }
+.sf-check > input[type="checkbox"]:focus-visible + span::before { outline: 2px solid var(--sf-brass); outline-offset: 2px; }
+.sf-check .sf-link { position: relative; z-index: 1; }
 .sf-link--tap { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .sf-error { display: flex; align-items: flex-start; gap: 0.55rem; color: var(--sf-error); font-size: 0.92rem; }
 .sf-error .sf-dot { margin-top: 0.4rem; }
