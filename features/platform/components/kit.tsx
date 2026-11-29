@@ -99,7 +99,7 @@ export function SegmentTabs({ label, tabs }: {
       {/* On a phone the tabs wrap onto more rows, so none is hidden off the edge. */}
       <div className="flex flex-wrap gap-x-5 sm:w-max sm:flex-nowrap">
         {tabs.map(tab => (
-          <Link key={tab.key} href={tab.href} aria-current={tab.active ? "page" : undefined} className="-mb-px inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 border-transparent pb-2 pt-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:border-foreground aria-[current=page]:text-foreground max-sm:min-h-11">
+          <Link key={tab.key} href={tab.href} aria-current={tab.active ? "page" : undefined} className="-mb-px inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 border-transparent pb-2 pt-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:border-foreground aria-[current=page]:text-foreground max-sm:min-h-11 max-sm:min-w-11">
             {tab.label}
             {tab.count !== undefined && tab.count !== null ? <span className="text-xs font-normal tabular-nums text-muted-foreground">{tab.count}</span> : null}
           </Link>
