@@ -45,7 +45,7 @@ export function ResetRequestForm() {
     <label className="sf-field">Email<input className="sf-input" name="email" type="email" autoComplete="email" required maxLength={320} /></label>
     <div className="sf-row">
       <Submit pending={pending} label="Send reset link" pendingLabel="Sending…" />
-      <Link href="/account" className="sf-small sf-link">Back to sign in</Link>
+      <Link href="/account" className="sf-small sf-link sf-link--tap">Back to sign in</Link>
     </div>
     <Message message={state.message} success={state.success} />
   </form>;

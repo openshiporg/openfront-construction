@@ -31,7 +31,7 @@ export function InvitationAcceptancePage({ token, signedInAs }: { token: string;
           <div className="sf-stack">
             {signedInAs && (
               <div className="sf-panel sf-row" style={{ justifyContent: "space-between" }}>
-                <span className="sf-status"><span aria-hidden="true" className="sf-dot sf-dot--ok" />Signed in as {signedInAs}</span>
+                <span className="sf-status" style={{ whiteSpace: "normal", overflowWrap: "anywhere", minWidth: 0 }}><span aria-hidden="true" className="sf-dot sf-dot--ok" style={{ flexShrink: 0 }} />Signed in as {signedInAs}</span>
                 <form action={customerSignOut} className="sf-track"><input type="hidden" name="from" value={continuation} /><button className="sf-pill sf-pill--sm">Switch account</button></form>
               </div>
             )}
@@ -51,7 +51,7 @@ export function InvitationAcceptancePage({ token, signedInAs }: { token: string;
                 </>}
                 <div className="sf-row">
                   <div className="sf-track"><button className="sf-pill sf-pill--primary" disabled={pending}>{pending ? "Accepting…" : "Accept invitation"}</button></div>
-                  {!signedInAs && <Link href={signInHref} className="sf-small sf-link">I have an account</Link>}
+                  {!signedInAs && <Link href={signInHref} className="sf-small sf-link sf-link--tap">I have an account</Link>}
                 </div>
                 {state.status === "error" && state.message && <p role="alert" className="sf-error"><span aria-hidden="true" className="sf-dot sf-dot--stop" />{state.message}</p>}
               </form>

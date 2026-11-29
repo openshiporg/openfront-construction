@@ -16,7 +16,7 @@ export function LineSheets({ id, title, empty, projectId, sheets }: { id: string
                   <p className="text-xs text-muted-foreground">{[sheet.kind, sheet.number, sheet.party].filter(Boolean).join(" · ")}</p>
                   <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">
                     <h3 className="text-sm font-semibold [overflow-wrap:anywhere]">
-                      <Link href={`/dashboard/platform/projects/${encodeURIComponent(projectId)}/records/${sheet.detailKind}/${encodeURIComponent(sheet.id)}`} className="underline-offset-4 hover:underline">{sheet.title || sheet.number}</Link>
+                      <Link href={`/dashboard/platform/projects/${encodeURIComponent(projectId)}/records/${sheet.detailKind}/${encodeURIComponent(sheet.id)}`} className="underline-offset-4 hover:underline max-sm:-my-3 max-sm:inline-block max-sm:py-3">{sheet.title || sheet.number}</Link>
                     </h3>
                     <TitleStatus status={sheet.status} />
                   </div>

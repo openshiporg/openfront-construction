@@ -22,12 +22,13 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   }
   const snapshot = request.acceptedSnapshot; const { totalMinor, depositMinor } = depositDueMinor(request); const amount = Number(depositMinor); const partial = depositMinor < totalMinor;
   const payable = request.status === "payment_pending" && !["settled", "reversed"].includes(String(request.depositStatus ?? ""));
+  const paid = String(request.depositStatus ?? "") === "settled";
   const due = (amount / 100).toLocaleString("en-US", { style: "currency", currency: request.currencyCode });
   return <PublicShell site={site} account current="/account"><main>
     <header className="sf-pagehead"><div className="sf-wrap">
       <div className="sf-back"><Track><Pill href={`/account/requests/${encodeURIComponent(id)}`} variant="raised" size="sm"><ArrowLeft />Back to request</Pill></Track></div>
       <p className="sf-kicker">{request.reference}</p>
-      <h1 className="sf-display sf-h1">{partial ? "Pay deposit" : "Pay quote"}</h1>
+      <h1 className="sf-display sf-h1">{paid ? (partial ? "Deposit paid" : "Quote paid") : partial ? "Pay deposit" : "Pay quote"}</h1>
     </div></header>
     <section className="sf-section"><div className="sf-wrap">
       <section className="sf-panel sf-stack" aria-labelledby="deposit-title" style={{ maxWidth: "32rem" }}>
@@ -35,7 +36,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <p className="sf-amount sf-amount--xl">{due}</p>
         <p className="sf-small">{partial ? `Deposit ${depositPercentOf(depositMinor, totalMinor)}% of your accepted quote of ${(Number(totalMinor) / 100).toLocaleString("en-US", { style: "currency", currency: request.currencyCode })}. The balance is billed on milestones as the work progresses.` : "The full amount of your accepted quote."}</p>
         {notice && <p role="status" className="sf-small">{notice}</p>}
-        {payable ? <PaymentStartForm requestId={id} label={partial ? "Pay deposit" : `Pay ${due}`} /> : <p className="sf-small">This quote is not currently payable.</p>}
+        {payable ? <PaymentStartForm requestId={id} label={partial ? "Pay deposit" : `Pay ${due}`} /> : <p className="sf-small">{paid ? "Paid. Thank you: nothing more is due on this step." : "This quote is not currently payable."}</p>}
         <p className="sf-small">Pay by card or US bank account (ACH) through Stripe secure checkout.</p>
       </section>
     </div></section>
