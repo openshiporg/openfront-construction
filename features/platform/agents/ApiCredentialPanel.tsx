@@ -37,7 +37,7 @@ function Issue({ companyId, projectId }: { companyId: string; projectId: string 
         <div className="flex flex-wrap gap-2">
           {scopes.map(scope => (
             <label key={scope} className="relative inline-flex cursor-pointer items-center gap-2 rounded-[5px] border bg-background px-3 py-1.5 max-md:min-h-11 font-mono text-xs has-[:checked]:border-foreground has-[:checked]:bg-muted has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
-              <input type="checkbox" name="scopes" value={scope} className="absolute inset-0 size-full cursor-pointer opacity-0 peer" /><span aria-hidden="true" className="grid size-4 shrink-0 place-items-center rounded-[3px] border border-input bg-background text-[11px] leading-none text-background peer-checked:border-foreground peer-checked:bg-foreground">✓</span>{scope}
+              <input type="checkbox" name="scopes" value={scope} className="absolute inset-0 size-full cursor-pointer opacity-0 peer" /><span aria-hidden="true" className="grid size-4 shrink-0 place-items-center rounded-[3px] border border-input bg-background text-xs leading-none text-background peer-checked:border-foreground peer-checked:bg-foreground">✓</span>{scope}
             </label>
           ))}
         </div>
