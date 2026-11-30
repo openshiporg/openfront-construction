@@ -1,4 +1,4 @@
-import { paymentTitle } from "./construction";
+import { dayLabel, paymentTitle } from "./construction";
 import { hasProjectPermission } from "../access";
 import { resourceLogDetail, type ResourceContext } from "./resource-activity";
 import { recordAllowedTransitions } from "./construction";
@@ -184,7 +184,8 @@ const configs: Record<string, Config> = {
     const reversals = rows(r.reversals);
     const evidence = [
       ...allocations.map(row => item("Allocation", row, relation(row.progressClaim).claimNumber, money(row.amountMinor, r.currencyCode), "recorded")),
-      ...reversals.map(row => item("Reversal", row, row.reversalNumber, `${text(row.externalReference)} · ${text(row.reason)}`, money(row.amountMinor, r.currencyCode), row.effectiveAt)),
+      // A refund is named by its reason; the processor's refund id and the internal reversal number stay on the reversal record itself.
+      ...reversals.map(row => item("Refund", row, "", text(row.reason, "Refund"), money(row.amountMinor, r.currencyCode), row.effectiveAt)),
     ];
     if (allocations.length === 200) evidence.push(item("Projection limit", {}, "", "At most 200 payment allocations are included; additional allocations may be omitted.", "bounded"));
     if (reversals.length === 20) evidence.push(item("Projection limit", {}, "", "At most 20 payment reversals are included; additional reversals may be omitted.", "bounded"));
@@ -307,7 +308,7 @@ export async function constructionRecordDetail(
   }
   return {
     id: String(record.id), recordType, listKey: config.listKey,
-    reference: text(record[config.reference]), title: config.listKey === "Payment" ? paymentTitle(record[config.title], text(relation(record.tradePartner).name)) : text(record[config.title], config.listKey), status: text(record.status, "recorded"),
+    reference: config.reference === "logDate" ? dayLabel(record.logDate) : text(record[config.reference]), title: config.listKey === "DailyLog" ? text(record.weatherSummary, "Daily field record") : config.listKey === "Payment" ? paymentTitle(record[config.title], text(relation(record.tradePartner).name)) : text(record[config.title], config.listKey), status: text(record.status, "recorded"),
     fields, evidence: linkChildren(config.evidence?.(record) ?? []), history: history.map(entry => ({ ...entry, recordType: null, recordId: null })),
     allowedTransitions: session.authType === "api_key" ? [] : recordAllowedTransitions(session, config.listKey, text(record.status), companyId, projectId),
   };

@@ -73,6 +73,14 @@ function dateOf(value: unknown): string | null {
   return String(value);
 }
 
+/** A stored calendar day ("2026-08-03T12:00:00.000Z") as staff read it: "Aug 3, 2026". */
+export function dayLabel(value: unknown): string {
+  const iso = dateOf(value);
+  if (!iso) return "";
+  const parsed = new Date(iso);
+  return Number.isNaN(parsed.getTime()) ? iso : parsed.toLocaleDateString("en-US", { timeZone: "UTC", year: "numeric", month: "short", day: "numeric" });
+}
+
 function money(value: unknown): string | null {
   if (value === null || value === undefined) return null;
   return String(value);
@@ -416,9 +424,9 @@ const specs: Record<string, readonly ToolSpec[]> = {
     { listKey: "Submittal", kind: "Submittal", query: "id number title status dueAt ballInCourt { name }", map: r => item({ kind: "Submittal", record: r, reference: r.number, title: r.title, status: r.status, dueAt: r.dueAt, owner: r.ballInCourt }) },
   ],
   field: [
-    { listKey: "DailyLog", kind: "Daily log", query: "id logDate status weatherSummary preparedBy { name }", map: r => item({ kind: "Daily log", record: r, reference: dateOf(r.logDate), title: r.weatherSummary || "Daily field record", status: r.status, dueAt: r.logDate, owner: r.preparedBy }) },
+    { listKey: "DailyLog", kind: "Daily log", query: "id logDate status weatherSummary preparedBy { name }", map: r => item({ kind: "Daily log", record: r, reference: dayLabel(r.logDate), title: r.weatherSummary || "Daily field record", status: r.status, dueAt: r.logDate, owner: r.preparedBy }) },
     { listKey: "ScheduleTask", kind: "Schedule task", query: "id taskCode name status plannedFinish assignedTo { name }", map: r => item({ kind: "Schedule task", record: r, reference: r.taskCode, title: r.name, status: r.status, dueAt: r.plannedFinish, owner: r.assignedTo }) },
-    { listKey: "LaborEntry", kind: "Labor", query: "id workerName workDate totalCostMinor tradePartner { name }", map: r => item({ kind: "Labor", record: r, reference: dateOf(r.workDate), title: r.workerName, dueAt: r.workDate, owner: r.tradePartner, amount: r.totalCostMinor }) },
+    { listKey: "LaborEntry", kind: "Labor", query: "id workerName workDate totalCostMinor tradePartner { name }", map: r => item({ kind: "Labor", record: r, reference: dayLabel(r.workDate), title: r.workerName, dueAt: r.workDate, owner: r.tradePartner, amount: r.totalCostMinor }) },
     { listKey: "ResourceLog", kind: "Resource", query: "id resourceType eventType occurredAt totalCostMinor operator { name }", map: r => item({ kind: "Resource", record: r, reference: r.resourceType, title: r.eventType, dueAt: r.occurredAt, owner: r.operator, amount: r.totalCostMinor }) },
   ],
   schedule: [
@@ -454,7 +462,7 @@ const specs: Record<string, readonly ToolSpec[]> = {
     { listKey: "ProgressClaim", kind: "Claim aging", query: "id claimNumber status dueAt currentPaymentDueMinor tradePartner { name }", map: r => item({ kind: "Claim aging", record: r, reference: r.claimNumber, title: nameOf(r.tradePartner), status: r.status, dueAt: r.dueAt, owner: r.tradePartner, amount: r.currentPaymentDueMinor }) },
     { listKey: "Payment", kind: "Payment register", query: "id paymentNumber status paidAt amountMinor reference tradePartner { name }", map: r => item({ kind: "Payment register", record: r, reference: r.paymentNumber, title: paymentTitle(r.reference, nameOf(r.tradePartner)), status: r.status, dueAt: r.paidAt, owner: r.tradePartner, amount: r.amountMinor }) },
     { listKey: "LienWaiver", kind: "Waiver aging", query: "id waiverNumber status throughDate amountMinor tradePartner { name }", map: r => item({ kind: "Waiver aging", record: r, reference: r.waiverNumber, title: nameOf(r.tradePartner), status: r.status, dueAt: r.throughDate, owner: r.tradePartner, amount: r.amountMinor }) },
-    { listKey: "LaborEntry", kind: "Labor actual", query: "id workerName workDate regularHours totalCostMinor tradePartner { name }", map: r => item({ kind: "Labor actual", record: r, reference: dateOf(r.workDate), title: `${text(r.workerName)} · ${String(r.regularHours ?? 0)}h`, status: "recorded", dueAt: r.workDate, owner: r.tradePartner, amount: r.totalCostMinor }) },
+    { listKey: "LaborEntry", kind: "Labor actual", query: "id workerName workDate regularHours totalCostMinor tradePartner { name }", map: r => item({ kind: "Labor actual", record: r, reference: dayLabel(r.workDate), title: `${text(r.workerName)} · ${String(r.regularHours ?? 0)}h`, status: "recorded", dueAt: r.workDate, owner: r.tradePartner, amount: r.totalCostMinor }) },
     { listKey: "SafetyObservation", kind: "Safety aging", query: "id observationNumber title status dueAt assignedTo { name }", map: r => item({ kind: "Safety aging", record: r, reference: r.observationNumber, title: r.title, status: r.status, dueAt: r.dueAt, owner: r.assignedTo }) },
     { listKey: "Inspection", kind: "Inspection quality", query: "id inspectionNumber title status scheduledAt inspector { name }", map: r => item({ kind: "Inspection quality", record: r, reference: r.inspectionNumber, title: r.title, status: r.status, dueAt: r.scheduledAt, owner: r.inspector }) },
     { listKey: "CorrectiveAction", kind: "Corrective aging", query: "id actionNumber title status dueAt assignedTo { name }", map: r => item({ kind: "Corrective aging", record: r, reference: r.actionNumber, title: r.title, status: r.status, dueAt: r.dueAt, owner: r.assignedTo }) },
@@ -1464,7 +1472,7 @@ const optionSpecs: readonly OptionSpec[] = [
   { kind: "document", listKey: "Document", read: "canReadDocuments", manage: "canManageDocuments", query: "id documentNumber title status", label: row => `${text(row.documentNumber)} · ${text(row.title)}`, detail: row => text(row.status), status: row => text(row.status), search: ["documentNumber", "title"] },
   { kind: "documentVersion", listKey: "DocumentVersion", read: "canReadDocuments", manage: "canManageDocuments", query: "id versionNumber fileName issuedAt document { id documentNumber title }", label: row => `${text((row.document as Record<string, unknown> | null)?.documentNumber)} · v${String(row.versionNumber ?? "")}`, detail: row => text(row.fileName), parent: row => idOf(row.document), status: () => "issued", where: { issuedAt: { not: { equals: null } } }, search: ["fileName", "document.documentNumber", "document.title"] },
   { kind: "dailyLogEntry", listKey: "DailyLogEntry", read: "canReadFieldOperations", manage: "canManageFieldOperations", query: "id entryType title dailyLog { id logDate status }", label: row => `${dateOf((row.dailyLog as Record<string, unknown> | null)?.logDate) ?? "Log"} · ${text(row.title)}`, detail: row => text(row.entryType), parent: row => idOf(row.dailyLog), status: row => text((row.dailyLog as Record<string, unknown> | null)?.status), search: ["title"] },
-  { kind: "dailyLog", listKey: "DailyLog", read: "canReadFieldOperations", manage: "canManageFieldOperations", query: "id logDate status weatherSummary", label: row => `${dateOf(row.logDate)} · ${text(row.weatherSummary, "Daily log")}`, detail: row => text(row.status), status: row => text(row.status), search: ["weatherSummary"] },
+  { kind: "dailyLog", listKey: "DailyLog", read: "canReadFieldOperations", manage: "canManageFieldOperations", query: "id logDate status weatherSummary", label: row => `${dayLabel(row.logDate)} · ${text(row.weatherSummary, "Daily log")}`, detail: row => text(row.status), status: row => text(row.status), search: ["weatherSummary"] },
   { kind: "schedule", listKey: "Schedule", read: "canReadProjectExecution", manage: "canManageProjectExecution", query: "id name scheduleType status", label: row => text(row.name), detail: row => `${text(row.scheduleType)} · ${text(row.status)}`, status: row => text(row.status), search: ["name"] },
   { kind: "scheduleTask", listKey: "ScheduleTask", read: "canReadProjectExecution", manage: "canManageProjectExecution", query: "id taskCode name status schedule { id }", label: row => `${text(row.taskCode)} · ${text(row.name)}`, detail: row => text(row.status), parent: row => idOf(row.schedule), status: row => text(row.status), search: ["taskCode", "name"] },
   { kind: "equipment", listKey: "Equipment", read: "canReadFieldOperations", manage: "canManageFieldOperations", companyScoped: true, query: "id equipmentNumber name status", label: row => `${text(row.equipmentNumber)} · ${text(row.name)}`, detail: row => text(row.status), status: row => text(row.status), search: ["equipmentNumber", "name"] },
