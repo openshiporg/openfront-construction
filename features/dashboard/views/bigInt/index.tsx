@@ -283,6 +283,12 @@ interface CellProps {
 
 export function Cell({ item, field }: CellProps) {
   const value = item[field.path]
+  // Construction stores money as whole cents in *Minor fields; show it as currency.
+  if (/Minor$/.test(field.path) && value !== null && value !== undefined && value !== '') {
+    const cents = Number(value)
+    const currency = typeof item.currencyCode === 'string' && /^[A-Z]{3}$/.test(item.currencyCode) ? item.currencyCode : 'USD'
+    if (Number.isFinite(cents)) return <span className="text-sm tabular-nums">{(cents / 100).toLocaleString('en-US', { style: 'currency', currency })}</span>
+  }
   return (
     <span className="text-sm font-mono">
       {value !== null && value !== undefined ? value.toString() : <span className="text-muted-foreground">—</span>}

@@ -172,3 +172,29 @@ export function withDeleteAwareUi<T extends Record<string, ListConfig>>(lists: T
   }
   return out as T
 }
+
+/**
+ * Lists with no name/title field label their rows (and relationship cells that
+ * point at them) by the business number staff know, not the database id.
+ */
+const labelFieldByList: Record<string, string> = {
+  ServiceRequest: 'reference', AccountInvitation: 'email', BudgetCode: 'code', IntakeSubmission: 'publicReference',
+  BidInvitation: 'recipientName', BidSubmission: 'submissionNumber', BidLineItem: 'description', EstimateLineItem: 'description',
+  BudgetLineItem: 'description', BudgetChangeLineItem: 'description', DirectCost: 'referenceNumber', ContractLineItem: 'description',
+  ChangeEventLineItem: 'description', ChangeQuote: 'quoteNumber', ChangeOrderLineItem: 'description', RFI: 'number',
+  DrawingRevision: 'revisionNumber', DocumentVersion: 'revisionLabel', DailyLog: 'weatherSummary', LaborEntry: 'workerName',
+  InspectionItem: 'prompt', ProgressClaim: 'claimNumber', ProgressClaimLineItem: 'description', Payment: 'paymentNumber',
+  PaymentReversal: 'reversalNumber', RetainageRelease: 'releaseNumber', LienWaiver: 'waiverNumber', ProcurementRequestLine: 'description',
+  MaterialReceipt: 'receiptNumber', ApprovalRequest: 'requestNumber', AgentAction: 'action', IdempotencyKey: 'operation',
+}
+
+export function withRecordLabels<T extends Record<string, ListConfig>>(lists: T): T {
+  const out: Record<string, ListConfig> = {}
+  for (const [listKey, list] of Object.entries(lists)) {
+    const labelField = labelFieldByList[listKey]
+    out[listKey] = labelField && !list.ui?.labelField && (list.fields as Record<string, unknown>)[labelField]
+      ? { ...list, ui: { ...list.ui, labelField } as ListConfig['ui'] }
+      : list
+  }
+  return out as T
+}

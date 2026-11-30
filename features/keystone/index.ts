@@ -9,7 +9,7 @@ import { databaseSessions } from "./domain/session-strategy";
 import { sendPasswordResetEmail } from "./lib/mail";
 import { models } from "./models";
 import { withFilterAccess } from "./filter-access";
-import { withCreateAwareUi, withDeleteAwareUi, withItemViewAwareUi } from "./ui-create-access";
+import { withCreateAwareUi, withDeleteAwareUi, withItemViewAwareUi, withRecordLabels } from "./ui-create-access";
 import { permissionsList } from "./models/fields";
 import { extendGraphqlSchema } from "./mutations";
 import { pooledDatabaseUrl } from './database-url';
@@ -94,7 +94,7 @@ export default withAuth(
       extendPrismaClient: throwKeystonePrismaErrors,
     },
     // Admin "Create" buttons follow each list's create access (ui-create-access.ts).
-    lists: withItemViewAwareUi(withDeleteAwareUi(withCreateAwareUi(withFilterAccess(models)))),
+    lists: withRecordLabels(withItemViewAwareUi(withDeleteAwareUi(withCreateAwareUi(withFilterAccess(models))))),
     // Construction files use the verified private-object adapter. No current
     // List uses starter my_images; do not instantiate an unused cloud client.
     ui: {
