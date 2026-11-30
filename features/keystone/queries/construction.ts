@@ -469,7 +469,7 @@ const specs: Record<string, readonly ToolSpec[]> = {
   ],
   audit: [
     { listKey: "AgentAction", kind: "Audit event", query: "id action status targetType targetId targetStatus reason requestedAt actorUser { name } requestedBy { name }", map: r => item({ kind: "Audit event", record: r, reference: plainName(r.targetType), title: plainName(r.action), status: r.status, dueAt: r.requestedAt, owner: r.actorUser || r.requestedBy }) },
-    { listKey: "IdempotencyKey", kind: "Idempotency", query: "id operation key status resourceType resourceId createdAt", map: r => item({ kind: "Saved action", record: r, reference: plainName(r.resourceType), title: plainName(r.operation), status: r.status, dueAt: r.createdAt }) },
+    { listKey: "IdempotencyKey", kind: "Saved action", query: "id operation key status resourceType resourceId createdAt", map: r => item({ kind: "Saved action", record: r, reference: plainName(r.resourceType), title: plainName(r.operation), status: r.status, dueAt: r.createdAt }) },
   ],
 };
 

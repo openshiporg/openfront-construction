@@ -200,9 +200,13 @@ export const AgentAction = list({
   },
   graphql: { omit: { create: true, update: true, delete: true } },
   ui: {
+    label: "Audit events",
+    singular: "Audit event",
+    plural: "Audit events",
+    path: "agent-actions",
     hideCreate: true,
     hideDelete: true,
-    listView: { initialColumns: ["action", "status", "actorType", "targetType", "targetId", "requestedAt"] },
+    listView: { initialColumns: ["action", "status", "actorType", "targetType", "requestedAt"] },
   },
   fields: {
     actionKey: text({ isIndexed: "unique", validation: { isRequired: true }, access: { update: denyAll } }),
@@ -269,9 +273,13 @@ export const IdempotencyKey = list({
   },
   graphql: { omit: { create: true, update: true, delete: true } },
   ui: {
+    label: "Saved actions",
+    singular: "Saved action",
+    plural: "Saved actions",
+    path: "idempotency-keys",
     hideCreate: true,
     hideDelete: true,
-    listView: { initialColumns: ["operation", "key", "status", "resourceType", "resourceId", "createdAt"] },
+    listView: { initialColumns: ["operation", "status", "resourceType", "createdAt"] },
   },
   fields: {
     fingerprint: text({ isIndexed: "unique", validation: { isRequired: true }, access: { update: denyAll } }),
