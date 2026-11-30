@@ -76,7 +76,8 @@ export function FilterBar({ list, selectedFields = new Set() }: FilterBarProps) 
   // Get searchable field labels for placeholder
   // The search box matches the list's text search fields (see buildWhereClause), so name those.
   const searchLabels = (list.initialSearchFields || [])
-    .filter((key: string) => key !== 'id' && list.fields[key])
+    .filter((key: string) => key !== 'id' && list.fields[key] && !/(Key|Digest|Snapshot|Version|Code|Path)$/i.test(key))
+    .slice(0, 4)
     .map((key: string) => list.fields[key].label)
 
   return (

@@ -48,7 +48,7 @@ export function StoreLogoField({ initialIcon, initialColor }: { initialIcon: str
             </SelectPrimitive.Trigger>
             <SelectContent className="border-border dark:border-blue-700">
               {LOGO_ICONS.map((icon) => (
-                <SelectItem key={icon.id} value={icon.id}>
+                <SelectItem key={icon.id} value={icon.id} className="max-sm:min-h-11">
                   <span className="flex items-center gap-3">
                     <div
                       dangerouslySetInnerHTML={{ __html: icon.lightSvg }}
