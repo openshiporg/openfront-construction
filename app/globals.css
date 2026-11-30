@@ -152,29 +152,3 @@
   }
 }
 
-/* All records (the family list, item and create screens) on a phone: every
-   control is a 44px target. Unlayered on purpose so it outranks the family
-   components' own height utilities, and scoped to .records-touch only. */
-@media (max-width: 767px) {
-  .records-touch :is(button, [role="button"], [role="combobox"], select:not([aria-hidden="true"]), input:not([type="hidden"], [type="checkbox"], [type="radio"])) {
-    min-height: 44px;
-    min-width: 44px;
-  }
-  .records-touch a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    min-width: 44px;
-  }
-  /* A 44px Radix checkbox that still draws a 16px box: the outer ring is painted in the page colour. */
-  .records-touch button[role="checkbox"] {
-    width: 44px;
-    height: 44px;
-    border: 0;
-    border-radius: 6px;
-    box-shadow: inset 0 0 0 14px var(--background), inset 0 0 0 15px var(--input);
-  }
-  .records-touch button[role="checkbox"][data-state="checked"] {
-    box-shadow: inset 0 0 0 14px var(--background), inset 0 0 0 15px var(--primary);
-  }
-}

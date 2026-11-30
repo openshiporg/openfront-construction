@@ -43,7 +43,8 @@ export async function loadOnboardingReadiness(): Promise<ConstructionOnboardingR
     const platform = path.match(/^\/dashboard\/platform\/([^/]+)/);
     if (platform) return platform[1] === "projects" || canOpenPlatformPage(platform[1], permissions);
     const list = path.match(/^\/dashboard\/([^/]+)$/);
-    if (list) return lists.some(entry => entry.path === list[1] && !entry.isHidden);
+    // All records lists open only for store administrators (app/dashboard/(admin)/[listKey]/layout.tsx).
+    if (list) return permissions.includes("canManageSettings") && lists.some(entry => entry.path === list[1] && !entry.isHidden);
     return true;
   };
   const readiness = response.data.constructionOnboardingReadiness;
