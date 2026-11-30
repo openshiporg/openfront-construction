@@ -63,7 +63,7 @@ export function RegisterRow({ reference, title, href, status, statusLabel, meta,
       <div className="min-w-0">
         {reference ? <p className="text-xs text-muted-foreground">{reference}</p> : null}
         <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-          {href ? <Link href={href} className="min-w-0 break-words text-sm font-medium underline-offset-4 hover:underline max-sm:-my-3 max-sm:py-3">{title}</Link> : <span className="min-w-0 break-words text-sm font-medium">{title}</span>}
+          {href ? <Link href={href} className="min-w-0 break-words text-sm font-medium underline-offset-4 hover:underline max-sm:-my-3 max-sm:min-w-11 max-sm:py-3">{title}</Link> : <span className="min-w-0 break-words text-sm font-medium">{title}</span>}
           <TitleStatus status={status} label={statusLabel} />
         </div>
         {meta ? <p className="mt-1 text-xs text-muted-foreground">{meta}</p> : null}
