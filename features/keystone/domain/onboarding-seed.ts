@@ -84,10 +84,10 @@ export async function seedSampleWorkspace(sudoDb: SeedDb, args: {
     drawingNumber: "S-101", title: "Foundation plan", discipline: "Structural", project,
   } });
   await db(sudoDb, "Equipment").createOne({ data: {
-    equipmentNumber: "EQ-001", name: "Telehandler", description: "Fictional sample equipment", status: "available", company,
+    equipmentNumber: "EQ-001", name: "Telehandler", description: "10,000 lb reach forklift for placing materials on upper floors", status: "available", company,
   } });
   const material = await db(sudoDb, "Material").createOne({ data: {
-    sku: "MAT-001", name: "Ready-mix concrete 4000 psi", description: "Fictional sample material", unit: "CY",
+    sku: "MAT-001", name: "Ready-mix concrete 4000 psi", description: "4000 psi structural mix, delivered by the cubic yard", unit: "CY",
     standardCostMinor: "18500", isActive: "active", company,
   } });
 
@@ -228,7 +228,7 @@ export async function companyReadiness(query: SeedQuery, args: { companyId: stri
   return [
     { key: "profile", label: "Company profile and public intake", complete: profiles > 0, detail: profiles > 0 ? "Profile saved" : "No public profile", href: `/dashboard/platform/store-settings?companyId=${encodeURIComponent(args.companyId)}`, required: true },
     { key: "roles", label: "Role templates", complete: internalRoles > 0 && externalRoles > 0, detail: `${internalRoles} staff, ${externalRoles} external`, href: "/dashboard/roles", required: true },
-    { key: "cost-codes", label: "Cost codes", complete: costCodes > 0, detail: `${costCodes} active`, href: "/dashboard/cost-codes", required: true },
+    { key: "cost-codes", label: "Cost codes", complete: costCodes > 0, detail: `${costCodes} active`, href: "/dashboard/platform/cost-codes", required: true },
     { key: "approver", label: "Independent approver", complete: otherApprovers > 0, detail: otherApprovers > 0 ? `${otherApprovers} other approver${otherApprovers === 1 ? "" : "s"}` : "Invite a second approver", href: projectTool("team"), required: false },
   ];
 }
@@ -252,7 +252,7 @@ export async function projectReadiness(query: SeedQuery, args: { projectId: stri
     { key: "budget", label: "Active budget", complete: activeBudgets > 0 && activeLines > 0, detail: activeBudgets > 0 ? `${activeLines} budget line${activeLines === 1 ? "" : "s"}` : "No active budget", href: tool("financials"), required: true },
     { key: "policies", label: "Approval policies", complete: coveredDomains === APPROVAL_POLICY_DOMAINS.length, detail: `${coveredDomains} of ${APPROVAL_POLICY_DOMAINS.length} areas`, href: tool("financials"), required: true },
     { key: "schedule", label: "Schedule", complete: schedules > 0, detail: schedules > 0 ? "Schedule created" : "No schedule", href: tool("schedule"), required: true },
-    { key: "locations", label: "Site locations", complete: locations > 0, detail: `${locations} location${locations === 1 ? "" : "s"}`, href: "/dashboard/project-locations", required: true },
+    { key: "locations", label: "Site locations", complete: locations > 0, detail: `${locations} location${locations === 1 ? "" : "s"}`, href: tool("structure"), required: true },
   ];
 }
 

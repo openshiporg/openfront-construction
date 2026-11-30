@@ -4,6 +4,9 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 
 import { platformClient } from "@/features/platform/lib/platform-client";
+import { getPlatformPermissions } from "@/features/platform/lib/platform-access";
+import { canOpenPlatformPage } from "@/features/dashboard/lib/sidebarAccess";
+import { getAdminMetaAction } from "@/features/dashboard/actions";
 import { buildDemoOnboardingInput } from "../lib/demo-fixture";
 import type { CommandState } from "@/features/platform/projects/action-state";
 import type { ConstructionOnboardingReadiness } from "@/features/keystone/queries/onboarding-readiness";
@@ -30,7 +33,25 @@ export async function loadOnboardingReadiness(): Promise<ConstructionOnboardingR
       }
     }
   `);
-  return response.success ? response.data.constructionOnboardingReadiness : null;
+  if (!response.success) return null;
+  // A check links only to a page this viewer can open (the rule the sidebar and
+  // page guards use); otherwise it stays as a status row without a link.
+  const [permissions, meta] = await Promise.all([getPlatformPermissions(), getAdminMetaAction()]);
+  const lists = (meta.success ? meta.data?.lists ?? [] : []) as Array<{ path: string; isHidden?: boolean | null }>;
+  const openable = (href: string) => {
+    const path = href.split(/[?#]/)[0];
+    const platform = path.match(/^\/dashboard\/platform\/([^/]+)/);
+    if (platform) return platform[1] === "projects" || canOpenPlatformPage(platform[1], permissions);
+    const list = path.match(/^\/dashboard\/([^/]+)$/);
+    if (list) return lists.some(entry => entry.path === list[1] && !entry.isHidden);
+    return true;
+  };
+  const readiness = response.data.constructionOnboardingReadiness;
+  const scope = <T extends { href: string }>(checks: T[]) => checks.map(check => (openable(check.href) ? check : { ...check, href: "" }));
+  return {
+    ...readiness,
+    companies: readiness.companies.map(company => ({ ...company, checks: scope(company.checks), projects: company.projects.map(project => ({ ...project, checks: scope(project.checks) })) })),
+  };
 }
 
 function value(formData: FormData, key: string) {
