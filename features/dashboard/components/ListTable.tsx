@@ -219,7 +219,9 @@ export function ListTable({
   };
 
   // Convert Set to Array for rendering
-  const selectedFieldsArray = Array.from(selectedFields);
+  // The record id is fetched for links but only shown as a column when asked for in the URL.
+  const idAsked = (query.fields || '').split(',').includes('id');
+  const selectedFieldsArray = Array.from(selectedFields).filter(key => key !== 'id' || idAsked || selectedFields.size === 1);
 
   return (
     <div className="relative">

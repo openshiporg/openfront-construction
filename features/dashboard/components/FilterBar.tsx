@@ -74,10 +74,10 @@ export function FilterBar({ list, selectedFields = new Set() }: FilterBarProps) 
   }, [searchParams])
 
   // Get searchable field labels for placeholder
-  const searchableFields = Object.values(enhancedFields).filter((field: any) => 
-    field.controller?.filter && Object.keys(field.controller.filter.types || {}).length > 0
-  )
-  const searchLabels = searchableFields.map((field: any) => field.label)
+  // The search box matches the list's text search fields (see buildWhereClause), so name those.
+  const searchLabels = (list.initialSearchFields || [])
+    .filter((key: string) => key !== 'id' && list.fields[key])
+    .map((key: string) => list.fields[key].label)
 
   return (
     <div>
@@ -100,7 +100,7 @@ export function FilterBar({ list, selectedFields = new Set() }: FilterBarProps) 
               placeholder={`Search by ${
                 searchLabels.length
                   ? searchLabels.join(", ").toLowerCase()
-                  : "ID"
+                  : "reference"
               }`}
             />
           </form>

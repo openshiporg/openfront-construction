@@ -297,6 +297,12 @@ export function buildWhereClause(
 ): Record<string, any> {
   const whereConditions: any[] = []
 
+  // Records the app marked as check runs (isTestRecord) stay out of the lists
+  // unless someone filters on that field on purpose.
+  if (list.fields?.isTestRecord && !Object.keys(searchParams).some(key => key.startsWith('!isTestRecord_'))) {
+    whereConditions.push({ isTestRecord: { equals: false } })
+  }
+
   // Handle search parameter - following dashboard1's exact logic
   if (searchParams?.search) {
     const searchConditions = []
