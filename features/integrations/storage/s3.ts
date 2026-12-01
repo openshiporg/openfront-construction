@@ -38,15 +38,22 @@ function checkedEndpoint(name: string, value: string): URL {
 }
 
 /**
- * "public" is the S3_ENDPOINT browsers reach: presigned PUT uploads and GET downloads.
- * "internal" is how the server itself reaches storage (upload verification HEADs). It is
- * S3_INTERNAL_ENDPOINT when set, e.g. http://127.0.0.1:8333 on a box whose public front
- * (Cloudflare) drops Content-Length on HEAD, and S3_ENDPOINT otherwise.
+ * Two routes to the same bucket. Each signature is made for the host the request is sent to.
+ * - "public": URLs handed to browsers (presigned PUT uploads, GET downloads). Signed for
+ *   S3_PUBLIC_ENDPOINT when set, otherwise S3_ENDPOINT.
+ * - "internal": calls the server makes itself (upload verification HEAD). Sent to
+ *   S3_ENDPOINT, which may be loopback http (e.g. http://127.0.0.1:8333 on a box whose
+ *   public Cloudflare front drops Content-Length on HEAD). The older S3_INTERNAL_ENDPOINT
+ *   override is still honoured for installs that set it.
+ * With only S3_ENDPOINT set (Railway), both routes use it, as before.
  */
 function config(route: "public" | "internal" = "public"): StorageConfig {
-  const publicEndpoint = checkedEndpoint("S3_ENDPOINT", requiredEnvironment("S3_ENDPOINT"));
-  const internal = process.env.S3_INTERNAL_ENDPOINT?.trim();
-  const endpoint = route === "internal" && internal ? checkedEndpoint("S3_INTERNAL_ENDPOINT", internal) : publicEndpoint;
+  const serverEndpoint = checkedEndpoint("S3_ENDPOINT", requiredEnvironment("S3_ENDPOINT"));
+  const publicOverride = process.env.S3_PUBLIC_ENDPOINT?.trim();
+  const internalOverride = process.env.S3_INTERNAL_ENDPOINT?.trim();
+  const endpoint = route === "public"
+    ? (publicOverride ? checkedEndpoint("S3_PUBLIC_ENDPOINT", publicOverride) : serverEndpoint)
+    : (internalOverride ? checkedEndpoint("S3_INTERNAL_ENDPOINT", internalOverride) : serverEndpoint);
   return {
     endpoint,
     bucket: requiredEnvironment("S3_BUCKET_NAME"),
