@@ -29,11 +29,24 @@ function requiredEnvironment(name: string): string {
   return value;
 }
 
-function config(): StorageConfig {
-  const endpoint = new URL(requiredEnvironment("S3_ENDPOINT"));
-  if (endpoint.protocol !== "https:" && !(endpoint.protocol === "http:" && ["localhost", "127.0.0.1", "::1"].includes(endpoint.hostname))) {
-    throw new Error("S3_ENDPOINT must use HTTPS except for an explicit loopback development endpoint");
+function checkedEndpoint(name: string, value: string): URL {
+  const endpoint = new URL(value);
+  if (endpoint.protocol !== "https:" && !(endpoint.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]", "::1"].includes(endpoint.hostname))) {
+    throw new Error(`${name} must use HTTPS except for an explicit loopback endpoint`);
   }
+  return endpoint;
+}
+
+/**
+ * "public" is the S3_ENDPOINT browsers reach: presigned PUT uploads and GET downloads.
+ * "internal" is how the server itself reaches storage (upload verification HEADs). It is
+ * S3_INTERNAL_ENDPOINT when set, e.g. http://127.0.0.1:8333 on a box whose public front
+ * (Cloudflare) drops Content-Length on HEAD, and S3_ENDPOINT otherwise.
+ */
+function config(route: "public" | "internal" = "public"): StorageConfig {
+  const publicEndpoint = checkedEndpoint("S3_ENDPOINT", requiredEnvironment("S3_ENDPOINT"));
+  const internal = process.env.S3_INTERNAL_ENDPOINT?.trim();
+  const endpoint = route === "internal" && internal ? checkedEndpoint("S3_INTERNAL_ENDPOINT", internal) : publicEndpoint;
   return {
     endpoint,
     bucket: requiredEnvironment("S3_BUCKET_NAME"),
@@ -81,8 +94,9 @@ export function signObjectRequest(
   metadata: ConstructionObjectMetadata,
   expiresSeconds = 600,
   now = new Date(),
+  route: "public" | "internal" = "public",
 ): SignedObjectRequest {
-  const storage = config();
+  const storage = config(route);
   const url = objectUrl(storage, metadata.key);
   const amzDate = timestamp(now);
   const date = amzDate.slice(0, 8);
@@ -123,7 +137,8 @@ export function signObjectRequest(
 const STORAGE_HEAD_TIMEOUT_MS = 8_000;
 
 export async function verifyUploadedObject(metadata: ConstructionObjectMetadata): Promise<void> {
-  const signed = signObjectRequest("HEAD", metadata, 120);
+  // Server-side check: go through the internal endpoint so a CDN front cannot strip Content-Length.
+  const signed = signObjectRequest("HEAD", metadata, 120, new Date(), "internal");
   const timeout = AbortSignal.timeout(STORAGE_HEAD_TIMEOUT_MS);
   let response: Response;
   try {
