@@ -27,6 +27,10 @@ test("provider amount, currency and payment correlation must match exactly", () 
 test("claim payment keys round-trip and never match request keys", () => {
   const key = `${claimPaymentKey("clm_1", BigInt(5000))}:0`;
   assert.equal(claimIdFromPaymentKey(key.replace(/:0$/, "")), "clm_1");
+  // The key actually stored on the payment carries the attempt number; online card payments settle by it.
+  assert.equal(claimIdFromPaymentKey(key), "clm_1");
+  assert.equal(claimIdFromPaymentKey(`${claimPaymentKey("clm_1", BigInt(5000))}:12`), "clm_1");
+  assert.equal(claimIdFromPaymentKey(`${key}:retired:pay_1`), null);
   assert.equal(claimIdFromPaymentKey(requestPaymentKey("req_1", "u1")), null);
   assert.equal(claimIdFromPaymentKey(null), null);
 });

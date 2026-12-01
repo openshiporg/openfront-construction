@@ -135,7 +135,7 @@ export async function settlePayment(context: KeystoneContext, paymentId: string)
     },
     // The receipt is settled either way. If the claim no longer takes it (paid another way, or closed),
     // it stays an unallocated receipt for staff to apply or reverse, instead of failing every webhook retry.
-    allocateOnce: () => allocateProviderSettlement(context.sudo() as any, { projectId: payment.projectId!, paymentId: payment.id, claimId: claimId!, amountMinor: payment.amountMinor.toString() })
+    allocateOnce: () => allocateProviderSettlement(context as any, { projectId: payment.projectId!, paymentId: payment.id, claimId: claimId!, amountMinor: payment.amountMinor.toString() })
       .catch((error: Error) => {
         if (!CLAIM_NO_LONGER_FITS.test(String(error?.message))) throw error;
         console.warn(`[payments] settled payment ${payment.id} left unallocated: ${error.message}`);

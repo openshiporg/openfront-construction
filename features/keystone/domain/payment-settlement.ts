@@ -25,8 +25,9 @@ export function requestIdFromPaymentKey(key: string | null | undefined): string 
   return match ? match[1] : null;
 }
 export const claimPaymentKey = (claimId: string, remainingMinor: bigint | string) => `construction-claim:${claimId}:${remainingMinor}`;
+/** Stored claim payment keys carry the attempt number: `construction-claim:<claim>:<remaining>:<attempt>`. */
 export function claimIdFromPaymentKey(key: string | null | undefined): string | null {
-  const match = /^construction-claim:([^:]+):\d+$/.exec(key || "");
+  const match = /^construction-claim:([^:]+):\d+(?::\d+)?$/.exec(key || "");
   return match ? match[1] : null;
 }
 
