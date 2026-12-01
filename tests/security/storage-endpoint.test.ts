@@ -17,9 +17,9 @@ test("without S3_INTERNAL_ENDPOINT every request uses the public endpoint", () =
   assert.match(signObjectRequest("HEAD", meta, 120, new Date(), "internal").url, /example\.com/);
 }));
 
-test("S3_INTERNAL_ENDPOINT carries server-side verification; browser PUT and GET stay public", () => withEnv({ S3_INTERNAL_ENDPOINT: "http://127.0.0.1:8333" }, () => {
+test("S3_INTERNAL_ENDPOINT carries server-side verification; browser PUT and GET stay public", () => withEnv({ S3_INTERNAL_ENDPOINT: "http://127.0.0.1:8334" }, () => {
   const head = new URL(signObjectRequest("HEAD", meta, 120, new Date(), "internal").url);
-  assert.equal(head.host, "127.0.0.1:8333");
+  assert.equal(head.host, "127.0.0.1:8334");
   assert.equal(head.protocol, "http:");
   assert.match(signObjectRequest("PUT", meta).url, /^https:\/\/[^/]*example\.com\//);
   assert.match(signObjectRequest("GET", meta, 300).url, /^https:\/\/[^/]*example\.com\//);

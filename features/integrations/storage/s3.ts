@@ -40,8 +40,10 @@ function checkedEndpoint(name: string, value: string): URL {
 /**
  * "public" is the S3_ENDPOINT browsers reach: presigned PUT uploads and GET downloads.
  * "internal" is how the server itself reaches storage (upload verification HEADs). It is
- * S3_INTERNAL_ENDPOINT when set, e.g. http://127.0.0.1:8333 on a box whose public front
- * (Cloudflare) drops Content-Length on HEAD, and S3_ENDPOINT otherwise.
+ * S3_INTERNAL_ENDPOINT when set, and S3_ENDPOINT otherwise. Point it at the storage server's own
+ * port, not at a proxy in front of it: e.g. http://127.0.0.1:8334 (SeaweedFS direct) on agent37
+ * fleet-a, where the public Cloudflare front drops Content-Length on HEAD and the 8333 s3-edge
+ * proxy rewrites Host, so the HEAD check fails through either.
  */
 function config(route: "public" | "internal" = "public"): StorageConfig {
   const publicEndpoint = checkedEndpoint("S3_ENDPOINT", requiredEnvironment("S3_ENDPOINT"));
