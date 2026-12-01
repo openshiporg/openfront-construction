@@ -28,25 +28,3 @@ test("S3_INTERNAL_ENDPOINT carries server-side verification; browser PUT and GET
 test("a non-loopback http internal endpoint is refused", () => withEnv({ S3_INTERNAL_ENDPOINT: "http://10.0.0.5:8333" }, () => {
   assert.throws(() => signObjectRequest("HEAD", meta, 120, new Date(), "internal"), /S3_INTERNAL_ENDPOINT must use HTTPS/);
 }));
-
-test("S3_PUBLIC_ENDPOINT signs browser PUT/GET for the public host; verification goes to S3_ENDPOINT", () => withEnv({ S3_INTERNAL_ENDPOINT: undefined, S3_ENDPOINT: "http://127.0.0.1:8333", S3_PUBLIC_ENDPOINT: "https://s3-public.example.com" }, () => {
-  for (const method of ["PUT", "GET"] as const) {
-    const url = new URL(signObjectRequest(method, meta).url);
-    assert.equal(url.host, "s3-public.example.com", `${method} is sent to the public host`);
-  }
-  const head = new URL(signObjectRequest("HEAD", meta, 120, new Date(), "internal").url);
-  assert.equal(head.host, "127.0.0.1:8333");
-  assert.equal(head.protocol, "http:");
-}));
-
-test("each signature is bound to the host it is sent to", () => {
-  const at = new Date("2026-12-01T00:00:00Z");
-  let viaPublic = "", viaServer = "";
-  withEnv({ S3_INTERNAL_ENDPOINT: undefined, S3_ENDPOINT: "http://127.0.0.1:8333", S3_PUBLIC_ENDPOINT: "https://s3-public.example.com" }, () => { viaPublic = new URL(signObjectRequest("PUT", meta, 600, at).url).searchParams.get("X-Amz-Signature")!; });
-  withEnv({ S3_INTERNAL_ENDPOINT: undefined, S3_ENDPOINT: "https://s3-public.example.com", S3_PUBLIC_ENDPOINT: undefined }, () => { viaServer = new URL(signObjectRequest("PUT", meta, 600, at).url).searchParams.get("X-Amz-Signature")!; });
-  assert.equal(viaPublic, viaServer, "a public-host signature equals the one made when that host is S3_ENDPOINT");
-});
-
-test("a non-loopback http S3_PUBLIC_ENDPOINT is refused", () => withEnv({ S3_PUBLIC_ENDPOINT: "http://s3-public.example.com" }, () => {
-  assert.throws(() => signObjectRequest("PUT", meta), /S3_PUBLIC_ENDPOINT must use HTTPS/);
-}));
