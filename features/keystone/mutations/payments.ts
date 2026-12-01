@@ -323,7 +323,7 @@ export async function reconcileOpenRequestPayments(context: KeystoneContext, req
 }
 
 let lastSweepAt = 0;
-/** Any public or customer page view settles deposits Stripe already took (closed-tab payments), at most once a
+/** Any public or customer page view settles deposits and claim payments Stripe already took (closed-tab payments), at most once a
  *  minute per server and never blocking the page. Checkout sessions live 24 hours, so only those are asked about. */
 export function sweepOpenRequestPayments(context: KeystoneContext): void {
   const now = Date.now();
@@ -331,7 +331,7 @@ export function sweepOpenRequestPayments(context: KeystoneContext): void {
   lastSweepAt = now;
   void (async () => {
     const open = await context.sudo().prisma.payment.findMany({
-      where: { status: { in: ["pending", "authorized"] }, reference: { startsWith: "cs_" }, idempotencyKey: { startsWith: "construction-request:" }, createdAt: { gte: new Date(now - 25 * 3600_000) } },
+      where: { status: { in: ["pending", "authorized"] }, reference: { startsWith: "cs_" }, OR: [{ idempotencyKey: { startsWith: "construction-request:" } }, { idempotencyKey: { startsWith: "construction-claim:" } }], createdAt: { gte: new Date(now - 25 * 3600_000) } },
       select: { id: true }, orderBy: { createdAt: "desc" }, take: 20,
     });
     for (const payment of open) {
