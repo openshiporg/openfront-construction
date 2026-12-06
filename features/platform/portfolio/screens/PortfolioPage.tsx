@@ -42,7 +42,7 @@ function Count({ label, value, attention }: { label: string; value: number | nul
   );
 }
 
-function ProjectCard({ project }: { project: ProjectSummary }) {
+export function ProjectCard({ project }: { project: ProjectSummary }) {
   return (
     <li className="min-w-0">
       <Link href={`/dashboard/platform/projects/${encodeURIComponent(project.id)}`} className="group grid h-full min-w-0 gap-4 rounded-[6px] border bg-background p-4 transition-shadow hover:shadow-[0_1px_3px_rgb(0_0_0/0.08),0_0_0_1px_rgb(0_0_0/0.04)] md:p-5">

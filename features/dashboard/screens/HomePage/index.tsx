@@ -8,8 +8,8 @@ import Link from 'next/link'
 import { PlusIcon, Database } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { PageContainer } from '../../components/PageContainer'
-import { redirect } from 'next/navigation'
+import { DisclosurePanel } from '@/features/platform/components/kit'
+import { HomeOverview } from '@/features/platform/home/screens/HomeOverview'
 import { getAdminMetaAction, getListCounts } from '../../actions'
 import { getPlatformPermissions } from '@/features/platform/lib/platform-access'
 import { cn } from '@/lib/utils'
@@ -64,94 +64,34 @@ function ListCard({ list, count, hideCreate = false }: ListCardProps) {
   )
 }
 
-function EmptyState() {
+/** All records: an administrator's index of every list, with counts. */
+async function RecordIndex() {
+  const adminMetaResponse = await getAdminMetaAction()
+  if (!adminMetaResponse.success) {
+    console.error('Failed to fetch admin meta:', adminMetaResponse.error)
+    return null
+  }
+  const lists = (adminMetaResponse.data?.lists || []).filter((list: any) => !list.isHidden)
+  if (lists.length === 0) return null
+  let countData: Record<string, number> = {}
+  const countResponse = await getListCounts(lists)
+  if (countResponse.success && countResponse.data) countData = countResponse.data
+
   return (
-    <div className="flex flex-col items-center justify-center p-8 text-center">
-      <Database className="h-12 w-12 text-muted-foreground mb-4" />
-      <h3 className="text-lg font-semibold mb-2">No lists configured</h3>
-      <p className="text-muted-foreground">
-        There are no data models configured in your admin interface.
-      </p>
-    </div>
+    <DisclosurePanel title="All records" meta={`${lists.length} lists`} icon={Database}>
+      <div className="grid grid-cols-1 gap-2 p-4 sm:grid-cols-2 md:gap-3 xl:grid-cols-4">
+        {lists.map((list: any) => (
+          <ListCard key={list.key} list={list} count={countData[list.key] ?? null} hideCreate={list.hideCreate ?? false} />
+        ))}
+      </div>
+    </DisclosurePanel>
   )
 }
 
 export async function HomePage() {
-  // The record-count grid is an administrator's view; everyone else starts on their portfolio.
-  if (!(await getPlatformPermissions()).includes('canManageSettings')) redirect('/dashboard/platform/portfolio')
-  // Fetch admin meta server-side
-  const adminMetaResponse = await getAdminMetaAction()
-  
-  if (!adminMetaResponse.success) {
-    console.error('Failed to fetch admin meta:', adminMetaResponse.error)
-    return (
-      <PageContainer 
-        title="Dashboard" 
-        header={<h1 className="text-lg font-semibold md:text-2xl">Dashboard</h1>}
-        breadcrumbs={[{ type: 'page' as const, label: 'Dashboard' }]}
-      >
-        <EmptyState />
-      </PageContainer>
-    )
-  }
-
-  const adminMeta = adminMetaResponse.data
-  const lists = adminMeta?.lists || []
-  // Lists are already enhanced with gqlNames from getAdminMetaAction
-  const enhancedLists = lists.filter((list: any) => !list.isHidden)
-
-  // Fetch list counts server-side
-  let countData: Record<string, number> = {}
-  if (enhancedLists.length > 0) {
-    const countResponse = await getListCounts(enhancedLists)
-    if (countResponse.success && countResponse.data) {
-      countData = countResponse.data
-    }
-  }
-
-  const header = (
-    <div className="flex flex-col">
-      <h1 className="text-lg font-semibold md:text-2xl">Dashboard</h1>
-      {enhancedLists.length > 0 && (
-        <p className="text-muted-foreground">{enhancedLists.length} Models</p>
-      )}
-    </div>
-  )
-
-  const breadcrumbs = [
-    { type: 'page' as const, label: 'Dashboard' }
-  ]
-
-  if (enhancedLists.length === 0) {
-    return (
-      <PageContainer title="Dashboard" header={header} breadcrumbs={breadcrumbs}>
-        <EmptyState />
-      </PageContainer>
-    )
-  }
-
-  return (
-    <PageContainer title="Dashboard" header={header} breadcrumbs={breadcrumbs}>
-      <div className="w-full max-w-4xl p-4 md:p-6 flex flex-col gap-4">
-        <div className="mb-4">
-          <h2 className="tracking-wide uppercase font-medium mb-2 text-muted-foreground text-sm">
-            Data Models
-          </h2>
-          
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 md:gap-4">
-            {enhancedLists.map((list: any) => (
-              <ListCard
-                key={list.key}
-                list={list}
-                count={countData[list.key] ?? null}
-                hideCreate={list.hideCreate ?? false}
-              />
-            ))}
-          </div>
-        </div>
-      </div>
-    </PageContainer>
-  )
+  const permissions = await getPlatformPermissions()
+  // Everyone starts on their work; the record index is an administrator's tool, folded below it.
+  return <HomeOverview permissions={permissions} records={permissions.includes('canManageSettings') ? <RecordIndex /> : undefined} />
 }
 
 export default HomePage
