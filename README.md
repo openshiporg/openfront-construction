@@ -14,6 +14,8 @@ Openfront Construction is a self-hostable construction project and company-opera
 |---|---|
 | **Storefront** | [construction.openship.org](https://construction.openship.org) |
 | **Dashboard** | [construction.openship.org/dashboard](https://construction.openship.org/dashboard) |
+| **User** | `construction@openship.org` |
+| **Password** | `bMw65IjxyXt42SBK_QdW-_LI` |
 
 [Learn more →](https://openship.org/products/openfront-construction)
 
