@@ -402,9 +402,28 @@ async function validatePortalOrganization({ resolvedData, context, item, addVali
   // A company role administrator (including the platform administrator before any
   // membership exists, as in first-company onboarding) may assign project roles too.
   if (actor && roleId && !hasProjectPermission(actor, project.company.id, projectId, "canManageRoles", true) &&
-    !hasCompanyPermission(actor, project.company.id, "canManageRoles")) {
+    !hasCompanyPermission(actor, project.company.id, "canManageRoles") &&
+    !(await isMembersOwnCompanyRole(context, getConnectedId(resolvedData.user), project.company.id, roleId, item))) {
     addValidationError("Changing a project membership role requires role administration permission in that project");
   }
+}
+
+/** Staffing a project with someone in the role they already hold in the company is not a role
+ * change, so it needs people permission only. Applies to a new membership, never to an edit. */
+export async function isMembersOwnCompanyRole(
+  context: Parameters<typeof queryById>[0],
+  userId: string | null,
+  companyId: string,
+  roleId: string,
+  item?: { id: { toString(): string } } | null,
+): Promise<boolean> {
+  if (item?.id || !userId) return false;
+  const memberships = await context.sudo().query.CompanyMembership?.findMany?.({
+    where: { company: { id: { equals: companyId } }, user: { id: { equals: userId } }, status: { equals: "active" } },
+    take: 2,
+    query: "id role { id }",
+  });
+  return memberships?.length === 1 && (memberships[0]?.role as { id?: string } | null)?.id === roleId;
 }
 
 export const ProjectMembership = list({

@@ -74,3 +74,15 @@ test("a read-only field viewer gets no budget codes", async () => {
   assert.equal(options.some(option => option.kind === "budgetCode"), false);
   assert.equal(calls.some(call => call.listKey === "BudgetCode"), false);
 });
+
+test("staffing with the member's own company role is allowed; any other role or an edit is not", async () => {
+  const { isMembersOwnCompanyRole } = await import("../../features/keystone/models/core");
+  const context = (rows: unknown[]) => ({ sudo: () => ({ query: { CompanyMembership: { findMany: async () => rows } } }) }) as never;
+  const own = [{ id: "m_2", role: { id: "r_fl" } }];
+  assert.equal(await isMembersOwnCompanyRole(context(own), "u_2", "co_1", "r_fl"), true);
+  assert.equal(await isMembersOwnCompanyRole(context(own), "u_2", "co_1", "r_admin"), false, "cannot hand out a stronger role");
+  assert.equal(await isMembersOwnCompanyRole(context(own), "u_2", "co_1", "r_fl", { id: "pm_1" }), false, "editing an existing membership still needs role administration");
+  assert.equal(await isMembersOwnCompanyRole(context([]), "u_9", "co_1", "r_fl"), false, "not a member of this company");
+  assert.equal(await isMembersOwnCompanyRole(context([...own, ...own]), "u_2", "co_1", "r_fl"), false, "ambiguous membership");
+  assert.equal(await isMembersOwnCompanyRole(context(own), null, "co_1", "r_fl"), false);
+});
