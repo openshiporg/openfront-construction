@@ -14,7 +14,7 @@ export const ServiceRequest = list({
         if (!args.session?.itemId || args.session.authType === "api_key") return false;
         return { OR: [
           { customer: { id: { equals: args.session.itemId } } },
-          { company: { status: { equals: "active" }, memberships: { some: { user: { id: { equals: args.session.itemId } }, status: { equals: "active" }, role: { canManagePreconstruction: { equals: true } } } } } },
+          { company: { status: { equals: "active" }, memberships: { some: { user: { id: { equals: args.session.itemId } }, status: { equals: "active" }, role: { canAccessDashboard: { equals: true }, canManagePreconstruction: { equals: true } } } } } },
         ] };
       },
     },
@@ -57,7 +57,7 @@ export const ServiceRequestEvent = list({
       if (!args.session?.itemId || args.session.authType === "api_key") return false;
       return { request: { OR: [
         { customer: { id: { equals: args.session.itemId } } },
-        { company: { status: { equals: "active" }, memberships: { some: { user: { id: { equals: args.session.itemId } }, status: { equals: "active" }, role: { canManagePreconstruction: { equals: true } } } } } },
+        { company: { status: { equals: "active" }, memberships: { some: { user: { id: { equals: args.session.itemId } }, status: { equals: "active" }, role: { canAccessDashboard: { equals: true }, canManagePreconstruction: { equals: true } } } } } },
       ] } };
     } },
   },

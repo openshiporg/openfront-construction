@@ -19,7 +19,7 @@ export async function lockCustomerActor(context: KeystoneContext, companyId?: st
       `SELECT m.id FROM "CompanyMembership" m JOIN "Role" r ON r.id = m.role
        JOIN "Company" c ON c.id = m.company
        WHERE m."user" = $1 AND m.company = $2 AND m.status = 'active'
-         AND r."canManagePreconstruction" = true AND c.status = 'active'
+         AND r."canManagePreconstruction" = true AND r."canAccessDashboard" = true AND c.status = 'active'
        FOR SHARE OF m, r, c`, session.itemId, companyId,
     );
     if (grants.length !== 1) throw new Error("Request not found");

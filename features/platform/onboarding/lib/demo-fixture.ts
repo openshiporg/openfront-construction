@@ -15,7 +15,7 @@ import type { ConstructionOnboardingInput } from "@/features/keystone/mutations/
  * The mutation seeds the sample drafts, the remaining public services and the
  * past-project portfolio (from seed.json, server side) as fictional records.
  */
-export const DEMO_FIXTURE_LABEL = "Fictional demo workspace";
+export const DEMO_FIXTURE_LABEL = "Starter workspace";
 
 export function buildDemoOnboardingInput(idempotencyKey: string): ConstructionOnboardingInput {
   return {

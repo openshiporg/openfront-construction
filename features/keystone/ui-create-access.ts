@@ -198,3 +198,36 @@ export function withRecordLabels<T extends Record<string, ListConfig>>(lists: T)
   }
   return out as T
 }
+
+/** Plain field labels on the generated record pages: money is stored in whole
+ * cents in *Minor fields (the cell already renders currency) and replay records
+ * are called "Saved actions" everywhere else in the product. */
+const fieldLabelOverrides: Record<string, string> = {
+  idempotencyKey: 'Saved action', idempotencyKeys: 'Saved actions', isDemo: 'Starter workspace',
+}
+
+export function plainFieldLabel(fieldKey: string): string | null {
+  if (fieldLabelOverrides[fieldKey]) return fieldLabelOverrides[fieldKey]
+  if (!/[a-z]Minor$/.test(fieldKey)) return null
+  const words = fieldKey.slice(0, -'Minor'.length).replace(/([a-z])([A-Z]+)/g, '$1 $2').split(' ')
+  return words.map((word, index) => index === 0 ? word.charAt(0).toUpperCase() + word.slice(1) : word.toLowerCase()).join(' ')
+}
+
+export function withPlainFieldLabels<T extends Record<string, ListConfig>>(lists: T): T {
+  const out: Record<string, ListConfig> = {}
+  for (const [listKey, list] of Object.entries(lists)) {
+    const fields: Record<string, unknown> = {}
+    let changed = false
+    for (const [fieldKey, field] of Object.entries(list.fields as Record<string, unknown>)) {
+      const label = plainFieldLabel(fieldKey)
+      if (!label || typeof field !== 'function') { fields[fieldKey] = field; continue }
+      changed = true
+      fields[fieldKey] = (meta: unknown) => {
+        const resolved = (field as (meta: unknown) => Record<string, unknown>)(meta)
+        return resolved.label ? resolved : { ...resolved, label }
+      }
+    }
+    out[listKey] = changed ? { ...list, fields } as ListConfig : list
+  }
+  return out as T
+}

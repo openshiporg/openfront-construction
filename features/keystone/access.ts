@@ -110,7 +110,9 @@ export function hasCompanyPermission(
   const membership = session.data.companyMemberships?.find(entry =>
     entry.status === "active" && entry.company?.id === companyId,
   );
-  if (membership) return Boolean(membership.role?.[permission] ?? session.data.role?.[permission]);
+  // Company-wide authority belongs to staff roles. A portal participant's company
+  // membership exists only to anchor a project invitation and grants nothing here.
+  if (membership) return membership.role ? Boolean(membership.role.canAccessDashboard && membership.role[permission]) : Boolean(session.data.role?.[permission]);
   return Boolean(session.data.role?.[permission]);
 }
 
@@ -160,7 +162,7 @@ function permissionedCompanyWriteFilter(session: Session | undefined, permission
           some: {
             user: { id: { equals: session.itemId } },
             status: { equals: "active" },
-            role: { [permission]: { equals: true } },
+            role: staffRoleFilter({ [permission]: { equals: true } }),
           },
         },
       },
@@ -181,7 +183,7 @@ function permissionedCompanyRecordWriteFilter(session: Session | undefined, perm
             some: {
               user: { id: { equals: session.itemId } },
               status: { equals: "active" },
-              role: { [permission]: { equals: true } },
+              role: staffRoleFilter({ [permission]: { equals: true } }),
             },
           },
         },
@@ -223,8 +225,14 @@ function permissionedProjectWriteFilter(session: Session | undefined, permission
   return authority === false ? false : { AND: [writable, authority] };
 }
 
+/** Company-membership role filter: a staff role (dashboard access) holding the permission.
+ * External portal participants carry a company membership for their invitation only. */
+export function staffRoleFilter(permission: Record<string, unknown>) {
+  return { canAccessDashboard: { equals: true }, ...permission };
+}
+
 function rolePermissionFilter(read: Permission, manage: Permission) {
-  return { OR: [{ [read]: { equals: true } }, { [manage]: { equals: true } }] };
+  return staffRoleFilter({ OR: [{ [read]: { equals: true } }, { [manage]: { equals: true } }] });
 }
 
 export function permissionedCompanyRecordPermissionFilter(session: Session | undefined, required: Permission[]) {
@@ -236,7 +244,7 @@ export function permissionedCompanyRecordPermissionFilter(session: Session | und
       company: { memberships: { some: {
         user: { id: { equals: session.itemId } },
         status: { equals: "active" },
-        role: { OR: required.map(permission => ({ [permission]: { equals: true } })) },
+        role: staffRoleFilter({ OR: required.map(permission => ({ [permission]: { equals: true } })) }),
       } } },
     }],
   };

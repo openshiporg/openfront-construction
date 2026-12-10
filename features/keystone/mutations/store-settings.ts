@@ -21,7 +21,7 @@ export async function constructionStoreSettings(_root: unknown, { companyId }: {
   const actorId = context.session?.itemId;
   if (!actorId || context.session.authType !== "session") throw new Error("Sign in to continue");
   const companies: Array<{ id: string; name: string }> = await context.prisma.company.findMany({
-    where: { status: "active", memberships: { some: { userId: actorId, status: "active", role: { canManageSettings: true } } } },
+    where: { status: "active", memberships: { some: { userId: actorId, status: "active", role: { canAccessDashboard: true, canManageSettings: true } } } },
     select: { id: true, name: true }, take: 50, orderBy: { name: "asc" },
   });
   const configured = await context.prisma.publicSiteProfile.findUnique({ where: { siteKey: getTrustedPublicSiteKey() }, include: { company: { select: { id: true } } } });

@@ -42,7 +42,7 @@ export async function constructionOnboardingReadiness(
   const [companyMemberships, projectMembershipCount] = await Promise.all([
     findMany("CompanyMembership")({
       where: { user: { id: { equals: actorId } }, status: { equals: "active" } },
-      take: MAX_READINESS_COMPANIES, orderBy: { createdAt: "asc" }, query: "company { id name status }",
+      take: MAX_READINESS_COMPANIES, orderBy: { createdAt: "asc" }, query: "canAccessAllProjects company { id name status }",
     }),
     query.ProjectMembership?.count?.({ where: { user: { id: { equals: actorId } }, status: { equals: "active" } } }) ?? Promise.resolve(0),
   ]);
@@ -58,7 +58,11 @@ export async function constructionOnboardingReadiness(
     if (!company?.id || company.status !== "active") continue;
     if (!setupPermissions.some(permission => hasCompanyPermission(session, company.id!, permission))) continue;
     const projects = await findMany("Project")({
-      where: { company: { id: { equals: company.id } }, status: { notIn: ["completed", "archived"] }, isTestRecord: { equals: false } },
+      // Only projects this person can open: every checklist row links into the project.
+      where: {
+        company: { id: { equals: company.id } }, status: { notIn: ["completed", "archived"] }, isTestRecord: { equals: false },
+        ...(membership.canAccessAllProjects === true ? {} : { memberships: { some: { user: { id: { equals: actorId } }, status: { equals: "active" } } } }),
+      },
       take: MAX_READINESS_PROJECTS, orderBy: { createdAt: "asc" }, query: "id name",
     });
     const firstProjectId = projects[0]?.id ?? null;

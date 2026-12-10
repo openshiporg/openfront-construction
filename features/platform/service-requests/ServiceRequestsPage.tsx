@@ -63,8 +63,8 @@ export async function ServiceRequestsPage({ searchParams }: { searchParams: Prom
                   </div>
                   <dl className="grid gap-3 rounded-[6px] bg-muted/40 p-3 text-sm sm:grid-cols-3">
                     <div className="min-w-0"><dt className="text-xs text-muted-foreground">Customer</dt><dd className="mt-0.5 break-words font-medium">{customerName || "—"}</dd></div>
-                    <div className="min-w-0"><dt className="text-xs text-muted-foreground">Email</dt><dd className="mt-0.5 break-all">{customerEmail ? <a href={`mailto:${customerEmail}`} className="inline-flex items-center gap-1 underline underline-offset-4"><Mail className="size-3.5 shrink-0" aria-hidden="true" />{customerEmail}</a> : "—"}</dd></div>
-                    <div className="min-w-0"><dt className="text-xs text-muted-foreground">Phone</dt><dd className="mt-0.5">{customerPhone ? <a href={`tel:${customerPhone}`} className="inline-flex items-center gap-1 underline underline-offset-4"><Phone className="size-3.5 shrink-0" aria-hidden="true" />{customerPhone}</a> : "—"}</dd></div>
+                    <div className="min-w-0"><dt className="text-xs text-muted-foreground">Email</dt><dd className="mt-0.5 break-all">{customerEmail ? <a href={`mailto:${customerEmail}`} className="inline-flex min-h-11 items-center gap-1 underline underline-offset-4"><Mail className="size-3.5 shrink-0" aria-hidden="true" />{customerEmail}</a> : "—"}</dd></div>
+                    <div className="min-w-0"><dt className="text-xs text-muted-foreground">Phone</dt><dd className="mt-0.5">{customerPhone ? <a href={`tel:${customerPhone}`} className="inline-flex min-h-11 items-center gap-1 underline underline-offset-4"><Phone className="size-3.5 shrink-0" aria-hidden="true" />{customerPhone}</a> : "—"}</dd></div>
                   </dl>
                   <div>
                     <h3 className="text-xs font-medium text-muted-foreground">Scope</h3>
@@ -83,8 +83,8 @@ export async function ServiceRequestsPage({ searchParams }: { searchParams: Prom
                       {request.depositStatus === "reversed"
                         ? <p className="min-w-0">Deposit refunded. Project <strong>{request.reference}</strong> was booked from this request; review whether the job is still going ahead before work starts.</p>
                         : <p className="min-w-0">Deposit paid. The job is booked as project <strong>{request.reference}</strong> with a won opportunity, and the customer can follow it in their portal.</p>}
-                      <Link className="font-medium underline underline-offset-4" href={`/dashboard/platform/projects/${encodeURIComponent(request.projectId)}`}>Open project</Link>
-                      <Link className="font-medium underline underline-offset-4" href="/dashboard/platform/pipeline">Pipeline</Link>
+                      <Link className="inline-flex min-h-11 items-center font-medium underline underline-offset-4" href={`/dashboard/platform/projects/${encodeURIComponent(request.projectId)}`}>Open project</Link>
+                      <Link className="inline-flex min-h-11 items-center font-medium underline underline-offset-4" href="/dashboard/platform/pipeline">Pipeline</Link>
                     </div>
                   )}
                   {depositPaid

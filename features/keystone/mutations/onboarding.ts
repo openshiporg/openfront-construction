@@ -373,7 +373,7 @@ export async function onboardConstructionWorkspace(
       const setup = await seedWorkspaceSetup(sudo.db, { projectId: project.id, startDate, completionDate });
       const sampleWorkspace = Boolean(normalized.fictionalFixture);
       if (sampleWorkspace) {
-        if (!client || !tradePartner || !startDate) throw new Error("The sample workspace needs its client, trade partner and start date");
+        if (!client || !tradePartner || !startDate) throw new Error("The starter workspace needs its client, trade partner and start date");
         await seedSampleWorkspace(sudo.db, {
           companyId: company.id, projectId: project.id, actorId: session.itemId, budgetCodeId: budgetCode.id,
           clientId: client.id, tradePartnerId: tradePartner.id, locationId: setup.locationId,
@@ -441,7 +441,7 @@ export async function onboardConstructionWorkspace(
         targetId: company.id,
         targetStatus: "onboarded",
         reason: sampleWorkspace
-          ? "Create the fictional sample contractor workspace"
+          ? "Create the starter contractor workspace"
           : "Create the first contractor workspace",
         requestDigest: requestHash,
         resultDigest: digest(`${company.id}\u001f${project.id}`),

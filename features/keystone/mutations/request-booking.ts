@@ -37,7 +37,7 @@ export async function bookPaidRequest(context: KeystoneContext, paymentId: strin
     const currencyCode = (request.currencyCode || payment.currencyCode || "USD").toUpperCase();
     // The company's preconstruction lead approves the starter budget and owns the opportunity.
     const manager = await sudo.prisma.companyMembership.findFirst({
-      where: { companyId, status: "active", role: { canManageProjects: true } }, orderBy: { createdAt: "asc" }, select: { userId: true, roleId: true },
+      where: { companyId, status: "active", role: { canAccessDashboard: true, canManageProjects: true } }, orderBy: { createdAt: "asc" }, select: { userId: true, roleId: true },
     });
 
     // CRM: one lead per customer email (converted), one won opportunity per request.
@@ -85,11 +85,12 @@ export async function bookPaidRequest(context: KeystoneContext, paymentId: strin
         project: { connect: { id: project.id } }, user: { connect: { id: request.customerId } },
       } });
       if (portalRole) await sudo.prisma.projectMembership.update({ where: { id: String(membership.id) }, data: { roleId: portalRole.id } });
-      // Staff who see this request on Quote requests (canManagePreconstruction) get the
+      // Staff who see this request on Quote requests (a dashboard role with
+      // canManagePreconstruction; never an external portal participant) get the
       // project too, with their company role, so "Open project" and the Billing
       // refund path work for them and not only for all-projects administrators.
       const staff = await sudo.prisma.companyMembership.findMany({
-        where: { companyId, status: "active", canAccessAllProjects: false, userId: { not: null }, role: { canManagePreconstruction: true } },
+        where: { companyId, status: "active", canAccessAllProjects: false, userId: { not: null }, role: { canAccessDashboard: true, canManagePreconstruction: true } },
         select: { userId: true, roleId: true },
       });
       for (const member of staff) {

@@ -82,7 +82,7 @@ export async function loadDemoFixtureAction(
   revalidatePath("/dashboard", "layout");
   return {
     status: "success",
-    message: "Sample workspace ready",
+    message: "Starter workspace ready",
     itemId: response.data.onboardConstructionWorkspace.projectId,
   };
 }

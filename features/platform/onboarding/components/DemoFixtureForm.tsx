@@ -20,7 +20,7 @@ export function DemoFixtureForm({ onComplete }: { onComplete?(state: CommandStat
     <form action={action} onReset={keepUnlessSaved(state.status === "success")} className="grid gap-4 rounded-xl border border-dashed p-4 md:p-5" aria-labelledby="demo-fixture-title">
       <input type="hidden" name="idempotencyKey" value={key} />
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium text-muted-foreground"><span aria-hidden="true" className="size-2 rounded-full bg-amber-500" />Sample data</span>
+        <span className="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium text-muted-foreground"><span aria-hidden="true" className="size-2 rounded-full bg-amber-500" />Starter data</span>
         <h2 id="demo-fixture-title" className="font-semibold">Northstar Builders · Civic Learning Center</h2>
       </div>
       <p className="text-sm text-muted-foreground">Starter company, client and project</p>
@@ -28,7 +28,7 @@ export function DemoFixtureForm({ onComplete }: { onComplete?(state: CommandStat
         {SAMPLE_WORKSPACE_SUMMARY.map(item => <li key={item} className="flex gap-2"><span aria-hidden="true" className="mt-2 size-1 shrink-0 rounded-full bg-muted-foreground" />{item}</li>)}
       </ul>
       <div>
-        <span className={trackClass}><button type="submit" disabled={pending} className={pillClass("primary")}>{pending ? "Loading sample workspace…" : "Load sample workspace"}</button></span>
+        <span className={trackClass}><button type="submit" disabled={pending} className={pillClass("primary")}>{pending ? "Loading starter workspace…" : "Load starter workspace"}</button></span>
       </div>
       {state.status === "error" && <FormFeedback status="error" message={state.message} />}
     </form>
