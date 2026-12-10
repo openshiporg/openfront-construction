@@ -502,9 +502,13 @@ export const rules = {
 
   canReadProjectMemberships: ({ session }: AccessArgs) => {
     if (!session) return false;
+    // Staff on a project see that project's team (to assign work and see who the client is).
+    // Internal memberships only: a client, designer or subcontractor sees their own membership.
+    const team = projectPermissionPredicate(session, ["canReadPeople", "canManagePeople", "canReadProjects"], false, true);
     return {
       OR: [
         { user: { id: { equals: session.itemId } } },
+        ...(team === false ? [] : [{ project: team }]),
         {
           project: {
             company: {

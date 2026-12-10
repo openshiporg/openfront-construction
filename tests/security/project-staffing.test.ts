@@ -86,3 +86,16 @@ test("staffing with the member's own company role is allowed; any other role or 
   assert.equal(await isMembersOwnCompanyRole(context([...own, ...own]), "u_2", "co_1", "r_fl"), false, "ambiguous membership");
   assert.equal(await isMembersOwnCompanyRole(context(own), null, "co_1", "r_fl"), false);
 });
+
+test("staff on a project can read its team; the rule requires an internal project membership", async () => {
+  const { rules } = await import("../../features/keystone/access");
+  const actor = { itemId: "u_1", authType: "session", data: { role: null, companyMemberships: [], projectMemberships: [] } };
+  const filter = rules.canReadProjectMemberships({ session: actor } as never) as { OR: Array<Record<string, unknown>> };
+  const text = JSON.stringify(filter);
+  assert.equal(filter.OR.length, 3);
+  const team = JSON.stringify(filter.OR[1]);
+  assert.match(team, /"portalType":\{"equals":"internal"\}/, "clients, designers and subcontractors do not get the team list");
+  assert.match(team, /canReadProjects/);
+  assert.match(text, /"user":\{"id":\{"equals":"u_1"\}\}/, "everyone still sees their own membership");
+  assert.equal(rules.canReadProjectMemberships({ session: undefined } as never), false);
+});
