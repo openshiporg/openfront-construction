@@ -1122,6 +1122,15 @@ export async function addProjectMember(
     ? input.accessLevel
     : null;
   if (!accessLevel) throw new Error("Access level is invalid");
+  const userId = requiredText(input.userId, "User id", 200);
+  const memberData = () => ({
+    membershipKey: `${input.projectId}:${userId}`,
+    status: "active",
+    accessLevel,
+    joinedAt: new Date(),
+    project: { connect: { id: input.projectId } },
+    user: { connect: { id: userId } },
+  });
   return executeProjectCommand({
     context,
     operation: "addProjectMember",
@@ -1130,13 +1139,21 @@ export async function addProjectMember(
     idempotencyKey: input.idempotencyKey,
     request: input,
     listKey: "ProjectMembership",
-    data: {
-      membershipKey: `${input.projectId}:${requiredText(input.userId, "User id", 200)}`,
-      status: "active",
-      accessLevel,
-      joinedAt: new Date(),
-      project: { connect: { id: input.projectId } },
-      user: { connect: { id: input.userId } },
+    data: memberData(),
+    // The member works on this project in the role they hold in the company. Without a
+    // role the grant carries no permissions and the person still cannot open the project.
+    beforeCreate: async transaction => {
+      const project = await queryById(transaction, "Project", input.projectId, "id company { id }");
+      const companyId = project?.company?.id;
+      if (!companyId) throw new Error("Project not found");
+      const memberships = await transaction.sudo().query.CompanyMembership.findMany!({
+        where: { company: { id: { equals: companyId } }, user: { id: { equals: userId } }, status: { equals: "active" } },
+        take: 2,
+        query: "id role { id canAccessDashboard }",
+      });
+      const role = memberships.length === 1 ? memberships[0]?.role as { id?: string; canAccessDashboard?: boolean } | null : null;
+      if (!role?.id || !role.canAccessDashboard) throw new Error("Choose an active staff member of this company. Clients, designers and subcontractors are invited as project participants.");
+      return { ...memberData(), portalType: "internal", role: { connect: { id: role.id } } };
     },
   });
 }

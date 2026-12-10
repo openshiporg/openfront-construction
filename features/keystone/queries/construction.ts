@@ -1443,6 +1443,9 @@ type OptionSpec = {
   status?(record: Record<string, unknown>): string;
 };
 
+/** Staff of the company: the people a project can be staffed with. Portal participants are invited, not added. */
+const STAFF_MEMBER_WHERE = { status: { equals: "active" }, role: { canAccessDashboard: { equals: true } } };
+
 const optionSpecs: readonly OptionSpec[] = [
   { kind: "budgetCode", listKey: "BudgetCode", read: "canReadFinancials", manage: "canManageFinancials", query: "id code description", label: row => `${text(row.code)} · ${text(row.description)}`, search: ["code", "description"] },
   { kind: "partner", listKey: "TradePartner", read: "canReadCompanies", manage: "canManageCompanies", companyScoped: true, query: "id name partnerType status", label: row => text(row.name), detail: row => `${text(row.partnerType)} · ${text(row.status)}`, status: row => text(row.status), search: ["name"] },
@@ -1451,7 +1454,7 @@ const optionSpecs: readonly OptionSpec[] = [
   { kind: "apiCredential", listKey: "ApiCredential", read: "canReadAgents", manage: "canManageAgents", companyScoped: true, query: "id name tokenPrefix status expiresAt project { id }", label: row => `${text(row.name)} · ${text(row.tokenPrefix)}`, detail: row => `${text(row.status)}${row.expiresAt ? ` · expires ${dateOf(row.expiresAt)}` : ""}`, status: row => text(row.status), search: ["name", "tokenPrefix"] },
   { kind: "membership", listKey: "ProjectMembership", read: "canReadPeople", manage: "canManagePeople", query: "id status portalType user { id name email }", label: row => nameOf(row.user), detail: row => `${text(row.portalType)} · ${text(row.status)}`, status: row => text(row.status), search: ["user.name", "user.email"] },
   { kind: "user", listKey: "ProjectMembership", read: "canReadPeople", manage: "canManagePeople", query: "id status portalType user { id name email }", id: row => idOf(row.user), label: row => nameOf(row.user), detail: row => `${text(row.portalType)} · ${text(row.status)}`, idPath: "user.id", status: row => text(row.status), search: ["user.name", "user.email"] },
-  { kind: "companyMember", listKey: "CompanyMembership", read: "canReadPeople", manage: "canManagePeople", companyScoped: true, query: "id status title user { id name email }", id: row => idOf(row.user), label: row => nameOf(row.user), detail: row => [text(row.title), text((row.user as Record<string, unknown> | null)?.email)].filter(Boolean).join(" · "), idPath: "user.id", status: row => text(row.status), search: ["user.name", "user.email"] },
+  { kind: "companyMember", listKey: "CompanyMembership", read: "canReadPeople", manage: "canManagePeople", companyScoped: true, where: STAFF_MEMBER_WHERE, query: "id status title user { id name email }", id: row => idOf(row.user), label: row => nameOf(row.user), detail: row => [text(row.title), text((row.user as Record<string, unknown> | null)?.email)].filter(Boolean).join(" · "), idPath: "user.id", status: row => text(row.status), search: ["user.name", "user.email"] },
   { kind: "bidPackage", listKey: "BidPackage", read: "canReadPreconstruction", manage: "canManagePreconstruction", query: "id number title status", label: row => `${text(row.number)} · ${text(row.title)}`, detail: row => text(row.status), status: row => text(row.status), search: ["number", "title"] },
   { kind: "bidInvitation", listKey: "BidInvitation", read: "canReadPreconstruction", manage: "canManagePreconstruction", query: "id status tradePartner { name } bidPackage { id number }", label: row => `${text((row.bidPackage as Record<string, unknown> | null)?.number)} · ${nameOf(row.tradePartner)}`, detail: row => text(row.status), parent: row => idOf(row.bidPackage), status: row => text(row.status), search: ["bidPackage.number", "tradePartner.name"] },
   { kind: "bidSubmission", listKey: "BidSubmission", read: "canReadPreconstruction", manage: "canManagePreconstruction", query: "id submissionNumber status tradePartner { name }", label: row => `${text(row.submissionNumber)} · ${nameOf(row.tradePartner)}`, detail: row => text(row.status), status: row => text(row.status), search: ["submissionNumber", "tradePartner.name"] },
@@ -1542,8 +1545,14 @@ async function internalOptionScope(context: ConstructionQueryContext, projectId:
   return { session, companyId, projectId };
 }
 
+/** Field staff code their labor to a budget code: they get the code and its name, never the money behind it. */
+function codesFieldLabor(spec: OptionSpec, scope: { session: Session; companyId: string; projectId: string }) {
+  return spec.kind === "budgetCode" && hasProjectPermission(scope.session, scope.companyId, scope.projectId, "canManageFieldOperations", true);
+}
+
 function visibleOption(spec: OptionSpec, scope: { session: Session; companyId: string; projectId: string }) {
-  return (spec.kind === "role" && hasProjectPermission(scope.session, scope.companyId, scope.projectId, "canManageRoles", true)) ||
+  return codesFieldLabor(spec, scope) ||
+    (spec.kind === "role" && hasProjectPermission(scope.session, scope.companyId, scope.projectId, "canManageRoles", true)) ||
     hasEitherProjectPermission(scope.session, scope.companyId, scope.projectId, spec.read, spec.manage);
 }
 function optionApi(context: ConstructionQueryContext, spec: OptionSpec, scope: { session: Session; companyId: string; projectId: string }): QueryApi {
@@ -1552,6 +1561,20 @@ function optionApi(context: ConstructionQueryContext, spec: OptionSpec, scope: {
     // composer, global roles, financial targets or another company's catalog.
     const api = context.sudo?.().query[spec.listKey];
     if (!api) throw new Error("Scoped approval configuration lookup is unavailable");
+    return api;
+  }
+  if (codesFieldLabor(spec, scope) && !hasEitherProjectPermission(scope.session, scope.companyId, scope.projectId, spec.read, spec.manage)) {
+    // Labels of this project's budget codes only (optionWhere scopes by project; the query is "id code description").
+    const api = context.sudo?.().query[spec.listKey];
+    if (!api) throw new Error("Budget code lookup is unavailable");
+    return api;
+  }
+  if (spec.kind === "companyMember" && hasProjectPermission(scope.session, scope.companyId, scope.projectId, "canManagePeople", true)) {
+    // Whoever may staff this project picks from the company's staff. The list read rule
+    // shows a member only their own membership unless they hold every project, which
+    // left a project manager with nobody to add. Scope stays this company's active staff.
+    const api = context.sudo?.().query[spec.listKey];
+    if (!api) throw new Error("Company staff lookup is unavailable");
     return api;
   }
   return context.query[spec.listKey];
