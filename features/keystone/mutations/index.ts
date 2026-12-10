@@ -56,7 +56,7 @@ import { lifecycleResolvers } from "./lifecycle";
 import { constructionStoreSettings, updateConstructionStoreSettings } from "./store-settings";
 import { markConstructionTestRecords } from "./test-records";
 import { commandConstructionRequest, constructionCustomerRequest, constructionCustomerRequestCount, constructionCustomerRequests, constructionOperatorRequests, registerConstructionCustomer } from "./customer-requests";
-import { installStripePaymentProvider, setPaymentProviderInstalled, constructionPayableClaims, checkPaymentStatus, createClaimPayment, createClaimPaymentLink, createCustomerPayment, reconcileCustomerPayment } from "./payments";
+import { installStripePaymentProvider, setPaymentProviderInstalled, constructionPayableClaims, constructionOwnerSummary, checkPaymentStatus, createClaimPayment, createClaimPaymentLink, createCustomerPayment, reconcileCustomerPayment } from "./payments";
 import { onboardConstructionWorkspace } from "./onboarding";
 import { issueApiCredential, revokeApiCredential } from "./api-credentials";
 import { decideConstructionApproval, requestConstructionApproval } from "./approvals";
@@ -936,6 +936,12 @@ export function extendGraphqlSchema(baseSchema: GraphQLSchema) {
       type CustomerPaymentResult { url: String!, paymentId: ID! }
       type PaymentStatusResult { status: String! }
       type PaymentProviderState { id: ID!, isInstalled: Boolean!, configured: Boolean! }
+      type OwnerContractSummary { id: ID!, number: String!, title: String!, status: String!, originalMinor: String!, approvedChangesMinor: String!, revisedMinor: String!, billedMinor: String!, paidMinor: String! }
+      type OwnerChangeOrderSummary { id: ID!, number: String!, title: String!, status: String!, totalMinor: String! }
+      type OwnerClaimSummary { id: ID!, claimNumber: String!, status: String!, dueMinor: String!, dueAt: String }
+      type OwnerPaymentSummary { id: ID!, paymentNumber: String!, status: String!, amountMinor: String!, paidAt: String }
+      type OwnerTaskSummary { id: ID!, name: String!, status: String!, percentComplete: Int!, plannedStart: String, plannedFinish: String }
+      type OwnerProjectSummary { currencyCode: String!, contracts: [OwnerContractSummary!]!, changeOrders: [OwnerChangeOrderSummary!]!, claims: [OwnerClaimSummary!]!, payments: [OwnerPaymentSummary!]!, tasks: [OwnerTaskSummary!]! }
       type PayableClaim { id: ID!, claimNumber: String!, status: String!, currencyCode: String!, retainageMinor: String!, netMinor: String!, remainingMinor: String!, paymentId: ID, paymentStatus: String }
       type ConstructionCustomerRequest {
         id: ID!
@@ -1053,6 +1059,7 @@ export function extendGraphqlSchema(baseSchema: GraphQLSchema) {
         constructionOperatorRequests(skip: Int, take: Int, statuses: [String!]): [ConstructionOperatorRequest!]!
         constructionCustomerRequest(id: ID!): ConstructionCustomerRequest
         constructionPayableClaims(projectId: ID!): [PayableClaim!]!
+        constructionOwnerSummary(projectId: ID!): OwnerProjectSummary
       }
 
       type Mutation {
@@ -1187,6 +1194,7 @@ export function extendGraphqlSchema(baseSchema: GraphQLSchema) {
         constructionStoreSettings,
         constructionCustomerRequest,
         constructionPayableClaims,
+        constructionOwnerSummary,
         constructionCustomerRequests,
         constructionCustomerRequestCount,
         constructionOperatorRequests,

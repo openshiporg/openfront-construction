@@ -4,7 +4,8 @@ import { ArrowLeft } from "lucide-react";
 import { getConstructionProjectWorkspace } from "@/features/platform/projects/data";
 import { PortalInbox } from "@/features/portal/components/PortalInbox";
 import { MerchantMark } from "@/features/portal/components/MerchantMark";
-import { getPortalInbox } from "@/features/portal/data";
+import { getOwnerSummary, getPortalInbox } from "@/features/portal/data";
+import { OwnerSummary } from "@/features/portal/components/OwnerSummary";
 import { getPayableClaims } from "@/features/portal/payments/actions";
 import { PayClaims } from "@/features/portal/payments/PayClaims";
 import { ViewerTime } from "@/features/dashboard/components/ViewerTime";
@@ -37,6 +38,9 @@ export async function PortalProjectPage({ projectId, tool = "overview", paymentI
   }
   const payableClaims = selectedTool === "billing" && workspace.audience === "external" ? await getPayableClaims(projectId) : [];
   const inbox = workspace.audience === "external" ? await getPortalInbox(projectId) : [];
+  // The client's own job summary. The server returns it only to this project's client.
+  const summaryView = selectedTool === "overview" || selectedTool === "billing" || selectedTool === "schedule" ? selectedTool : null;
+  const ownerSummary = summaryView && workspace.audience === "external" ? await getOwnerSummary(projectId) : null;
   const actionGroups: Record<string, string[]> = {
     preconstruction: ["submit_bid"], execution: ["respond_rfi", "review_submittal", "decide_approval"],
     documents: ["ack_document", "download_document", "download_drawing"], billing: ["submit_claim", "submit_waiver", "decide_approval"],
@@ -71,6 +75,8 @@ export async function PortalProjectPage({ projectId, tool = "overview", paymentI
           </nav>
 
           {selectedTool === "billing" && <PayClaims projectId={projectId} claims={payableClaims} notice={paymentNotice} />}
+
+          {ownerSummary && summaryView && <OwnerSummary summary={ownerSummary} show={summaryView} />}
 
           {workspace.audience === "external" && <PortalInbox projectId={projectId} items={visibleInbox} />}
 

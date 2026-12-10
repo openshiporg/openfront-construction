@@ -15112,6 +15112,7 @@ type Query {
   constructionOperatorRequests(skip: Int, take: Int, statuses: [String!]): [ConstructionOperatorRequest!]!
   constructionCustomerRequest(id: ID!): ConstructionCustomerRequest
   constructionPayableClaims(projectId: ID!): [PayableClaim!]!
+  constructionOwnerSummary(projectId: ID!): OwnerProjectSummary
 }
 
 union AuthenticatedItem = User
@@ -16073,6 +16074,60 @@ type PaymentProviderState {
   id: ID!
   isInstalled: Boolean!
   configured: Boolean!
+}
+
+type OwnerContractSummary {
+  id: ID!
+  number: String!
+  title: String!
+  status: String!
+  originalMinor: String!
+  approvedChangesMinor: String!
+  revisedMinor: String!
+  billedMinor: String!
+  paidMinor: String!
+}
+
+type OwnerChangeOrderSummary {
+  id: ID!
+  number: String!
+  title: String!
+  status: String!
+  totalMinor: String!
+}
+
+type OwnerClaimSummary {
+  id: ID!
+  claimNumber: String!
+  status: String!
+  dueMinor: String!
+  dueAt: String
+}
+
+type OwnerPaymentSummary {
+  id: ID!
+  paymentNumber: String!
+  status: String!
+  amountMinor: String!
+  paidAt: String
+}
+
+type OwnerTaskSummary {
+  id: ID!
+  name: String!
+  status: String!
+  percentComplete: Int!
+  plannedStart: String
+  plannedFinish: String
+}
+
+type OwnerProjectSummary {
+  currencyCode: String!
+  contracts: [OwnerContractSummary!]!
+  changeOrders: [OwnerChangeOrderSummary!]!
+  claims: [OwnerClaimSummary!]!
+  payments: [OwnerPaymentSummary!]!
+  tasks: [OwnerTaskSummary!]!
 }
 
 type PayableClaim {

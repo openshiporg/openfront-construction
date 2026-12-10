@@ -278,6 +278,47 @@ export async function constructionPayableClaims(_root: unknown, { projectId }: {
   return out;
 }
 
+export type OwnerProjectSummary = {
+  currencyCode: string;
+  contracts: Array<{ id: string; number: string; title: string; status: string; originalMinor: string; approvedChangesMinor: string; revisedMinor: string; billedMinor: string; paidMinor: string }>;
+  changeOrders: Array<{ id: string; number: string; title: string; status: string; totalMinor: string }>;
+  claims: Array<{ id: string; claimNumber: string; status: string; dueMinor: string; dueAt: string | null }>;
+  payments: Array<{ id: string; paymentNumber: string; status: string; amountMinor: string; paidAt: string | null }>;
+  tasks: Array<{ id: string; name: string; status: string; percentComplete: number; plannedStart: string | null; plannedFinish: string | null }>;
+};
+
+type SummaryRow = Record<string, unknown> & { id: string; number: string; title: string; name: string; status: string; claimNumber: string; paymentNumber: string; percentComplete: number | null; dueAt: Date | null; paidAt: Date | null; settledAt: Date | null; plannedStart: Date | null; plannedFinish: Date | null };
+const minor = (value: unknown) => String(value ?? 0);
+const iso = (value: Date | null | undefined) => value ? value.toISOString() : null;
+
+/** What the client of a project sees about their own job: contract value and agreed changes,
+ * what has been billed and paid, and published schedule progress. Only an active owner-portal
+ * member of this project (or billing staff previewing it) gets anything; never cost or margin. */
+export async function constructionOwnerSummary(_root: unknown, { projectId }: { projectId: string }, context: KeystoneContext): Promise<OwnerProjectSummary | null> {
+  const session = humanSession(context);
+  const prisma = context.sudo().prisma;
+  const project = await prisma.project.findUnique({ where: { id: projectId }, select: { companyId: true, currencyCode: true } });
+  if (!project?.companyId) return null;
+  const staff = hasProjectPermission(session, project.companyId, projectId, "canManageBilling", false);
+  const owner = staff ? null : await prisma.projectMembership.findFirst({ where: { userId: session.itemId, projectId, status: "active", portalType: "owner" } });
+  if (!staff && !owner) return null;
+  const [contracts, changeOrders, claims, payments, tasks] = await Promise.all([
+    prisma.primeContract.findMany({ where: { projectId, status: { in: ["approved", "executed", "closed"] } }, orderBy: { createdAt: "asc" }, take: 20 }),
+    prisma.changeOrder.findMany({ where: { projectId, direction: "owner", status: { in: ["pending_approval", "approved", "executed", "posted"] } }, orderBy: { createdAt: "asc" }, take: 50 }),
+    prisma.progressClaim.findMany({ where: { projectId, claimType: "owner", status: { in: ["submitted", "under_review", "approved", "partially_paid", "paid", "closed"] } }, orderBy: { createdAt: "asc" }, take: 50 }),
+    prisma.payment.findMany({ where: { projectId, direction: "receipt", status: { in: ["settled", "reversed"] } }, orderBy: { createdAt: "asc" }, take: 50 }),
+    prisma.scheduleTask.findMany({ where: { projectId, schedule: { status: "published" } }, orderBy: [{ plannedStart: "asc" }, { createdAt: "asc" }], take: 50 }),
+  ]);
+  return {
+    currencyCode: project.currencyCode || "USD",
+    contracts: contracts.map((row: SummaryRow) => ({ id: row.id, number: row.number, title: row.title, status: row.status, originalMinor: minor(row.originalContractMinor), approvedChangesMinor: minor(row.approvedChangesMinor), revisedMinor: minor(row.revisedContractMinor), billedMinor: minor(row.billedToDateMinor), paidMinor: minor(row.paidToDateMinor) })),
+    changeOrders: changeOrders.map((row: SummaryRow) => ({ id: row.id, number: row.number, title: row.title, status: row.status, totalMinor: minor(row.totalMinor) })),
+    claims: claims.map((row: SummaryRow) => ({ id: row.id, claimNumber: row.claimNumber, status: row.status, dueMinor: minor(row.currentPaymentDueMinor), dueAt: iso(row.dueAt) })),
+    payments: payments.map((row: SummaryRow) => ({ id: row.id, paymentNumber: row.paymentNumber, status: row.status, amountMinor: minor(row.amountMinor), paidAt: iso(row.settledAt ?? row.paidAt) })),
+    tasks: tasks.map((row: SummaryRow) => ({ id: row.id, name: row.name, status: row.status, percentComplete: row.percentComplete ?? 0, plannedStart: iso(row.plannedStart), plannedFinish: iso(row.plannedFinish) })),
+  };
+}
+
 const STRIPE_FUNCTIONS = { createPaymentFunction: "stripe", capturePaymentFunction: "stripe", refundPaymentFunction: "stripe", getPaymentStatusFunction: "stripe", generatePaymentLinkFunction: "stripe", handleWebhookFunction: "stripe" };
 
 function companyBillingAdmin(context: KeystoneContext, companyId: string) {
