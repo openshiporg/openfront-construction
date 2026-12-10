@@ -839,6 +839,23 @@ export async function registerFieldPhoto(_root: unknown, { input }: { input: Con
   });
 }
 
+/** Adds a labor cost to the actuals of the active budget line for its code. Runs inside the command's transaction. */
+export async function postLaborToBudgetLine(tx: CommandContext, projectIdValue: string, budgetCodeId: string, costMinor: string) {
+  if (!tx.prisma?.$queryRawUnsafe || !tx.prisma.budgetLineItem?.update || !tx.prisma.budget?.update) throw new Error("Transactional job-cost rollup is unavailable");
+  const [line] = await tx.prisma.$queryRawUnsafe<Array<{ id: string; budgetId: string }>>(
+    `SELECT line.id, line.budget AS "budgetId"
+     FROM "BudgetLineItem" line JOIN "Budget" budget ON budget.id = line.budget
+     WHERE line.project = $1 AND line."budgetCode" = $2 AND budget.status = 'active'
+     ORDER BY line."createdAt" ASC LIMIT 1 FOR UPDATE OF line, budget`, projectIdValue, budgetCodeId,
+  );
+  if (!line?.budgetId) throw new Error("This budget code has no budget line yet. Ask the project manager to add it under Financials, then record the labor.");
+  const posted = BigInt(costMinor);
+  await tx.prisma.budgetLineItem.update({ where: { id: line.id }, data: {
+    actualCostMinor: { increment: posted }, projectedFinalCostMinor: { increment: posted }, projectedOverUnderMinor: { decrement: posted },
+  } });
+  await tx.prisma.budget.update({ where: { id: line.budgetId }, data: { totalActualMinor: { increment: posted } } });
+}
+
 export async function recordLaborTime(_root: unknown, { input }: { input: ConstructionWorkflowInput }, context: CommandContext) {
   const id = projectId(input);
   const budgetCodeId = requiredText(input.relatedId, "Budget code id", 200);
@@ -854,6 +871,8 @@ export async function recordLaborTime(_root: unknown, { input }: { input: Constr
       ...(input.partnerId ? { tradePartner: { connect: { id: input.partnerId } } } : {}),
       project: { connect: { id } },
     },
+    // Labor is job cost: it posts to the budget line of its code in the same transaction, like a direct cost.
+    afterCreate: tx => postLaborToBudgetLine(tx, id, budgetCodeId, cost),
   });
 }
 
