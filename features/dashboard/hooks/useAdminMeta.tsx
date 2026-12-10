@@ -55,23 +55,27 @@ const AdminMetaContext = createContext<{
 // Context Provider (migrated to React Query)
 export function AdminMetaProvider({
   children,
-  initialData
+  initialData,
+  loadFields = true
 }: {
   children: ReactNode
   initialData?: AdminMeta
+  /** false: keep the navigation lists passed in and never fetch field definitions (the shared dashboard layout). */
+  loadFields?: boolean
 }) {
   const { data, error, isLoading, refetch } = useAdminMetaQuery(undefined, {
     // IMPORTANT: Use placeholderData instead of initialData for SSR
     // This allows the query to be invalidated and refetched properly
     placeholderData: initialData,
+    enabled: loadFields,
   })
 
   return (
     <AdminMetaContext.Provider
       value={{
-        adminMeta: data || null,
+        adminMeta: (loadFields ? data : initialData) || null,
         error: error as Error | null,
-        isLoading,
+        isLoading: loadFields ? isLoading : false,
         refetch
       }}
     >

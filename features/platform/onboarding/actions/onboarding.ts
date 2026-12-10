@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { platformClient } from "@/features/platform/lib/platform-client";
 import { getPlatformPermissions } from "@/features/platform/lib/platform-access";
 import { canOpenPlatformPage } from "@/features/dashboard/lib/sidebarAccess";
-import { getAdminMetaAction } from "@/features/dashboard/actions";
+import { getNavListsAction } from "@/features/dashboard/actions";
 import { buildDemoOnboardingInput } from "../lib/demo-fixture";
 import type { CommandState } from "@/features/platform/projects/action-state";
 import type { ConstructionOnboardingReadiness } from "@/features/keystone/queries/onboarding-readiness";
@@ -36,7 +36,7 @@ export async function loadOnboardingReadiness(): Promise<ConstructionOnboardingR
   if (!response.success) return null;
   // A check links only to a page this viewer can open (the rule the sidebar and
   // page guards use); otherwise it stays as a status row without a link.
-  const [permissions, meta] = await Promise.all([getPlatformPermissions(), getAdminMetaAction()]);
+  const [permissions, meta] = await Promise.all([getPlatformPermissions(), getNavListsAction()]);
   const lists = (meta.success ? meta.data?.lists ?? [] : []) as Array<{ path: string; isHidden?: boolean | null }>;
   const openable = (href: string) => {
     const path = href.split(/[?#]/)[0];

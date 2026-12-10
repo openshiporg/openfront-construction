@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
 import { getPlatformPermissions } from "@/features/platform/lib/platform-access";
+import { getAdminMetaAction } from "@/features/dashboard/actions";
+import { AdminMetaProvider } from "@/features/dashboard/hooks/useAdminMeta";
 
 // Phone hit regions for the family list, item and create screens: links, buttons and
 // fields are 44px; a Radix checkbox becomes a 44px target that still draws a 16px box.
@@ -16,5 +18,11 @@ const touch = [
 /** Raw record lists (Administration > All records) are for store administrators; everyone else works from the platform pages. */
 export default async function RawRecordsLayout({ children }: { children: React.ReactNode }) {
   if (!(await getPlatformPermissions()).includes("canManageSettings")) notFound();
-  return <div className={touch}>{children}</div>;
+  // Field definitions for the record screens (relationship pickers read them). Only these pages need them.
+  const meta = await getAdminMetaAction();
+  return (
+    <AdminMetaProvider initialData={meta.success ? meta.data : undefined}>
+      <div className={touch}>{children}</div>
+    </AdminMetaProvider>
+  );
 }

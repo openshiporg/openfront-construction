@@ -163,3 +163,27 @@ export async function getAdminMetaAction(listKey?: string): Promise<KeystoneResp
     }
   }
 }
+
+/**
+ * Navigation metadata only: what the sidebar and link checks need (path, label, hidden).
+ * The full admin meta is ~900 KB of field definitions; the shared dashboard layout must
+ * not load or ship it on every page. Record pages load it in their own layout.
+ */
+const getCachedNavLists = cache(async (): Promise<KeystoneResponse<any>> => {
+  const response = await keystoneClient(`
+    query DashboardNavLists {
+      keystone { adminMeta { lists { key path label singular plural isHidden } } }
+    }
+  `)
+  if (!response.success) return response
+  return { success: true, data: { lists: response.data?.keystone?.adminMeta?.lists ?? [] } }
+})
+
+export async function getNavListsAction(): Promise<KeystoneResponse<any>> {
+  try {
+    return await getCachedNavLists()
+  } catch {
+    console.error("Dashboard operation failed (details redacted).")
+    return { success: false, error: "Unknown error" }
+  }
+}
