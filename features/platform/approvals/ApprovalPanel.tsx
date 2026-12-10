@@ -1,7 +1,7 @@
 'use client';
 
 import { FormSelect } from "@/features/forms/components/FormSelect";
-import { useActionState, useRef, useState, useTransition, type ReactNode } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Stamp } from "lucide-react";
 import { initialCommandState, type CommandState } from "@/features/platform/projects/action-state";
 import type { ConstructionOption } from "@/features/platform/projects/data";
@@ -51,7 +51,7 @@ function RequestForm({ options }: { options: ConstructionOption[] }) {
     <span className={`${trackClass} w-fit md:col-span-2`}><button disabled={pending} className={pillClass("primary")}>{pending ? "Requesting…" : "Request approval"}</button></span><Feedback state={state} />
   </form>;
 }
-function DecisionForm({ projectId, options }: { projectId: string; options: ConstructionOption[] }) {
+function DecisionForm({ projectId, options, onDecided }: { projectId: string; options: ConstructionOption[]; onDecided: (message: string) => void }) {
   const [state, action, pending] = useActionState(decideProjectApproval, initialCommandState);
   const [selected, setSelected] = useState("");
   const [selectedLabel, setSelectedLabel] = useState("");
@@ -63,6 +63,8 @@ function DecisionForm({ projectId, options }: { projectId: string; options: Cons
   const ticket = useRef(0);
   const [lastSubmitted, setLastSubmitted] = useState("");
   useRefreshOnSuccess(state.status, state);
+  // The form leaves the page once nothing is pending, so the panel keeps the confirmation.
+  useEffect(() => { if (state.status === "success" && state.message) onDecided(state.message); }, [state, onDecided]);
   const requests = options.filter(option => option.kind === "approvalRequest" && option.detail.startsWith("pending"));
   const available = requests.some(request => request.id === selected);
   const reviewed = review?.requestId === selected && available;
@@ -104,7 +106,8 @@ function DecisionForm({ projectId, options }: { projectId: string; options: Cons
 export function ApprovalPanel({ projectId, options, canConfigure }: { projectId: string; options: ConstructionOption[]; canConfigure: boolean }) {
   const hasTargets = options.some(option => targetType[option.kind]);
   const hasRequests = options.some(option => option.kind === "approvalRequest" && option.detail.startsWith("pending"));
-  if (!canConfigure && !hasTargets && !hasRequests) return null;
+  const [decided, setDecided] = useState("");
+  if (!canConfigure && !hasTargets && !hasRequests && !decided) return null;
   const pendingCount = options.filter(option => option.kind === "approvalRequest" && option.detail.startsWith("pending")).length;
-  return <DisclosurePanel title="Approvals" icon={Stamp} meta={pendingCount ? `${pendingCount} pending` : undefined} defaultOpen={pendingCount > 0}><div className="divide-y">{hasRequests && <DecisionForm projectId={projectId} options={options} />}{hasTargets && <RequestForm options={options} />}{canConfigure && <PolicyForm projectId={projectId} options={options} />}</div></DisclosurePanel>;
+  return <DisclosurePanel title="Approvals" icon={Stamp} meta={pendingCount ? `${pendingCount} pending` : undefined} defaultOpen={pendingCount > 0 || Boolean(decided)}><div className="divide-y">{hasRequests && <DecisionForm projectId={projectId} options={options} onDecided={setDecided} />}{!hasRequests && decided && <p role="status" className="p-4 text-sm md:p-5">{decided} Nothing else is waiting for a decision here.</p>}{hasTargets && <RequestForm options={options} />}{canConfigure && <PolicyForm projectId={projectId} options={options} />}</div></DisclosurePanel>;
 }
