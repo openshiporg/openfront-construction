@@ -43,10 +43,19 @@ function throwing<T>(result: T): T {
 function throwingDelegate<T extends object>(delegate: T): T {
   const cached = delegates.get(delegate)
   if (cached) return cached
+  // Prisma 6.5 rebuilds findUnique/findFirst (and the other fluent actions) on EVERY property read: it spreads the
+  // model's whole field list into a new object, O(fields²). On User (264 fields) and Project (101) that was the
+  // single biggest CPU cost of a dashboard page under load (2026-12-12 profile). The built method holds no per-call
+  // state (the callsite is captured when it is called), so build each wrapped method once per delegate.
+  const methods = new Map<PropertyKey, unknown>()
   const wrapped = new Proxy(delegate as any, {
     get(target, key) {
+      if (methods.has(key)) return methods.get(key)
       const value = Reflect.get(target, key, target)
-      return typeof value === 'function' ? (...args: unknown[]) => throwing(value.apply(target, args)) : value
+      if (typeof value !== 'function') return value
+      const method = (...args: unknown[]) => throwing(value.apply(target, args))
+      methods.set(key, method)
+      return method
     },
   })
   delegates.set(delegate, wrapped)
@@ -68,7 +77,9 @@ export function throwKeystonePrismaErrors<T extends object>(client: T): T {
       if (key === '$extends' && typeof value === 'function') return (...args: unknown[]) => throwKeystonePrismaErrors(value.apply(target, args))
       if (typeof key === 'string' && RAW_METHOD.test(key) && typeof value === 'function') return (...args: unknown[]) => throwing(value.apply(target, args))
       if (typeof value === 'function') return value.bind(target)
-      if (typeof key === 'string' && !key.startsWith('$') && value && typeof value === 'object' && typeof (value as any).findFirst === 'function') return throwingDelegate(value)
+      if (value && typeof value === 'object' && delegates.has(value)) return delegates.get(value)
+      // `in`, not a property read: reading findFirst on a Prisma delegate rebuilds it (see throwingDelegate).
+      if (typeof key === 'string' && !key.startsWith('$') && value && typeof value === 'object' && 'findFirst' in value) return throwingDelegate(value)
       return value
     },
   })
