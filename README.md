@@ -1,4 +1,4 @@
-![openfront-construction](.github/logo.svg)
+![openfront-construction](https://github.com/user-attachments/assets/f4003046-3c66-4190-adf8-d3f9acd1be3d)
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fopenshiporg%2Fopenfront-construction&env=DATABASE_URL%2CSESSION_SECRET)
 
