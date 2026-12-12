@@ -42,6 +42,11 @@ model User {
   passwordResetRedeemedAt                     DateTime?
   from_User_createdByUser                     User[]                    @relation("User_createdByUser")
   from_User_updatedByUser                     User[]                    @relation("User_updatedByUser")
+  from_OAuthApp_createdByUser                 OAuthApp[]                @relation("OAuthApp_createdByUser")
+  from_OAuthApp_updatedByUser                 OAuthApp[]                @relation("OAuthApp_updatedByUser")
+  from_OAuthToken_user                        OAuthToken[]              @relation("OAuthToken_user")
+  from_OAuthToken_createdByUser               OAuthToken[]              @relation("OAuthToken_createdByUser")
+  from_OAuthToken_updatedByUser               OAuthToken[]              @relation("OAuthToken_updatedByUser")
   from_ServiceRequest_createdByUser           ServiceRequest[]          @relation("ServiceRequest_createdByUser")
   from_ServiceRequest_updatedByUser           ServiceRequest[]          @relation("ServiceRequest_updatedByUser")
   from_ServiceRequestEvent_createdByUser      ServiceRequestEvent[]     @relation("ServiceRequestEvent_createdByUser")
@@ -278,6 +283,66 @@ model User {
   from_IdempotencyKey_updatedByUser           IdempotencyKey[]          @relation("IdempotencyKey_updatedByUser")
 
   @@index([roleId])
+  @@index([createdByUserId])
+  @@index([updatedByUserId])
+}
+
+model OAuthApp {
+  id                      String   @id @default(cuid())
+  name                    String   @default("")
+  clientId                String   @unique @default("")
+  clientSecret            String   @default("")
+  tokenEndpointAuthMethod String?  @default("client_secret_post")
+  redirectUris            Json?    @default("[]")
+  scopes                  Json?    @default("[\"mcp:read\",\"mcp:write\"]")
+  webhookUrl              String   @default("")
+  status                  String?  @default("active")
+  installUrl              String   @default("")
+  uninstallUrl            String   @default("")
+  description             String   @default("")
+  metadata                Json?    @default("{}")
+  developerEmail          String   @default("")
+  privacyPolicyUrl        String   @default("")
+  termsOfServiceUrl       String   @default("")
+  supportUrl              String   @default("")
+  createdByUser           User?    @relation("OAuthApp_createdByUser", fields: [createdByUserId], references: [id])
+  createdByUserId         String?  @map("createdByUser")
+  updatedByUser           User?    @relation("OAuthApp_updatedByUser", fields: [updatedByUserId], references: [id])
+  updatedByUserId         String?  @map("updatedByUser")
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @default(now()) @updatedAt
+
+  @@index([createdByUserId])
+  @@index([updatedByUserId])
+}
+
+model OAuthToken {
+  id                  String    @id @default(cuid())
+  tokenType           String
+  token               String    @unique @default("")
+  clientId            String    @default("")
+  user                User?     @relation("OAuthToken_user", fields: [userId], references: [id])
+  userId              String?   @map("user")
+  scopes              Json?     @default("[]")
+  redirectUri         String    @default("")
+  resource            String    @default("")
+  expiresAt           DateTime?
+  isRevoked           String?   @default("false")
+  authorizationCode   String    @default("")
+  refreshToken        String    @default("")
+  accessToken         String    @default("")
+  state               String    @default("")
+  codeChallenge       String    @default("")
+  codeChallengeMethod String?
+  createdByUser       User?     @relation("OAuthToken_createdByUser", fields: [createdByUserId], references: [id])
+  createdByUserId     String?   @map("createdByUser")
+  updatedByUser       User?     @relation("OAuthToken_updatedByUser", fields: [updatedByUserId], references: [id])
+  updatedByUserId     String?   @map("updatedByUser")
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @default(now()) @updatedAt
+
+  @@index([clientId])
+  @@index([userId])
   @@index([createdByUserId])
   @@index([updatedByUserId])
 }

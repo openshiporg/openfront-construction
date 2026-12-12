@@ -1,6 +1,6 @@
 import { Tool } from '@modelcontextprotocol/sdk/types.js';
 import { getInternalGraphqlEndpoint } from './graphqlEndpoint';
-import { requireMcpSession } from '../mcpGate';
+import { authorizeMcpRequest, serveMcp } from '../mcp-oauth/http';
 import { keystoneContext } from '../context';
 import { clientSourceFromHeaders, internalIdentityHeaders } from '../lib/internal-origin';
 
@@ -56,6 +56,12 @@ type InputFieldInfo = {
   defaultValue: unknown;
 };
 
+// What initialize and server/discover report; serveMcp answers both protocol eras.
+const MCP_SERVER = {
+  serverInfo: { name: 'simple-mcp-server', version: '1.0.0' },
+  capabilities: { tools: { listChanged: true } },
+};
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -88,7 +94,7 @@ import { readBoundedObjectJson, RequestBudgetError } from '@/features/lib/bounde
 async function executeGraphQL(
   query: string,
   graphqlEndpoint: string,
-  cookie: string,
+  auth: Record<string, string>,
   variables: Record<string, unknown> = {},
   extra: Record<string, string> = {},
 ): Promise<GraphQLExecutionResult> {
@@ -96,7 +102,7 @@ async function executeGraphQL(
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Cookie': cookie,
+      ...auth,
       ...extra,
     },
     body: JSON.stringify({ query, variables }),
@@ -119,45 +125,19 @@ async function handlePost(request: Request, { params }: { params: Promise<{ tran
     // Keep authenticated schema discovery and bounded reads on the request origin.
     const graphqlEndpoint = getInternalGraphqlEndpoint(request.url);
     
-    // Extract cookie from request
-    const cookie = request.headers.get('cookie') || ''
     const extra = identityFor(graphqlEndpoint, request)
   
     // Reject oversized transport input before schema discovery or database work.
     const body = await readBoundedObjectJson(request);
-    // Refuse anonymous callers before any handshake, tool list, schema or data work.
-    const refused = await requireMcpSession(request, body);
-    if (refused) return refused;
-    
-    // Handle the request based on method
-    if (body.method === 'initialize') {
-      return new Response(JSON.stringify({
-        jsonrpc: '2.0',
-        id: body.id,
-        result: {
-          protocolVersion: '2024-11-05',
-          capabilities: {
-            tools: { listChanged: true },
-          },
-          serverInfo: {
-            name: 'simple-mcp-server',
-            version: '1.0.0'
-          }
-        }
-      }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    } else if (body.method === 'notifications/initialized') {
-      return new Response(JSON.stringify({
-        jsonrpc: '2.0',
-        id: body.id,
-        result: {}
-      }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    } else if (body.method === 'tools/list') {
+    // Every call runs as one Keystone user: the session cookie (built-in assistant) or an MCP OAuth
+    // bearer token. Anything else gets the OAuth challenge, before any handshake, tool list or data work.
+    const authorization = await authorizeMcpRequest(keystoneContext, request, body);
+    if (authorization instanceof Response) return authorization;
+    const auth = authorization.forwardHeaders;
+
+    // initialize, server/discover, ping and notifications are answered by serveMcp; tools run below.
+    return await serveMcp(request, body, MCP_SERVER, async () => {
+    if (body.method === 'tools/list') {
       // Return tools
       const tools: Tool[] = [{
         name: 'listModels',
@@ -265,7 +245,7 @@ async function handlePost(request: Request, { params }: { params: Promise<{ tran
       try {
         // The served schema, read in-process (rideshare 2bf4b2f). Fetching it over HTTP made every tool
         // call fail for the signed-in owner ("The MCP read could not be completed"). The gate above already
-        // requires a session; data reads still go through /api/graphql with the caller's cookie.
+        // requires a session; data reads still go through /api/graphql with the caller's cookie or bearer token.
         const schema = keystoneContext.graphql.schema;
         if (name === 'listModels') {
           const allModels: ModelInfo[] = [];
@@ -337,7 +317,7 @@ async function handlePost(request: Request, { params }: { params: Promise<{ tran
         
         if (name === 'queryData') {
           const plan = buildBoundedReadQuery(schema, args);
-          const result = await executeGraphQL(plan.query, graphqlEndpoint, cookie, plan.variables, extra);
+          const result = await executeGraphQL(plan.query, graphqlEndpoint, auth, plan.variables, extra);
           const items = isRecord(result.data) ? result.data[plan.operation] : undefined;
           return Response.json({ jsonrpc: '2.0', id: body.id, result: { content: [{ type: 'text', text: JSON.stringify({
             results: result,
@@ -573,7 +553,7 @@ async function handlePost(request: Request, { params }: { params: Promise<{ tran
           if (typeof args.searchQuery !== 'string') throw new McpQueryPolicyError('Search text is required');
           const operation = resolveModelListOperation(schema, args.modelName);
           const plan = buildBoundedReadQuery(schema, { operation, fields: args.fields, limit: args.limit ?? 10, skip: args.skip, search: args.searchQuery });
-          const result = await executeGraphQL(plan.query, graphqlEndpoint, cookie, plan.variables, extra);
+          const result = await executeGraphQL(plan.query, graphqlEndpoint, auth, plan.variables, extra);
           const items = isRecord(result.data) ? result.data[operation] : undefined;
           return Response.json({ jsonrpc: '2.0', id: body.id, result: { content: [{ type: 'text', text: JSON.stringify({
             operationName: operation, validSearchFields: plan.validSearchFields, results: result,
@@ -612,6 +592,7 @@ async function handlePost(request: Request, { params }: { params: Promise<{ tran
         headers: { 'Content-Type': 'application/json' },
       });
     }
+    });
   } catch (error) {
     if (error instanceof RequestBudgetError) return Response.json({ error: error.message }, { status: error.status });
     console.error('MCP transport request failed');

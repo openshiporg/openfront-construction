@@ -4,6 +4,7 @@ import { assertGraphQLQueryBudget } from "../../features/keystone/domain/graphql
 export { assertGraphQLQueryBudget } from "../../features/keystone/domain/graphql-query-budget";
 
 import { keystoneContext } from "../../features/keystone/context";
+import { useMcpScopeGuard } from "../../features/keystone/mcp-oauth/guard";
 
 export const config = {
   api: { bodyParser: false },
@@ -16,6 +17,8 @@ const yoga = createYoga({
   graphiql: false,
   graphqlEndpoint: "/api/graphql",
   schema: keystoneContext.graphql.schema,
+  // MCP OAuth scopes only narrow: read-only tokens can't mutate, no token can manage credentials.
+  plugins: [useMcpScopeGuard()],
   context: ({ req, res }: { req: NextApiRequest; res: NextApiResponse }) =>
     keystoneContext.withRequest(req, res),
   multipart: false,

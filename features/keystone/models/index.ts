@@ -15,6 +15,8 @@
 import { User } from "./User";
 import { ServiceRequest, ServiceRequestEvent } from "./service-requests";
 import { Role } from "./Role";
+import { OAuthApp } from "./OAuthApp";
+import { OAuthToken } from "./OAuthToken";
 import {
   BudgetCode,
   Company,
@@ -108,6 +110,8 @@ import {
 
 export const models = {
   User,
+  OAuthApp,
+  OAuthToken,
   ServiceRequest,
   ServiceRequestEvent,
   AuthSession,

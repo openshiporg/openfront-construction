@@ -7,17 +7,18 @@ import { getInternalGraphqlEndpoint } from '../../features/keystone/mcp/graphqlE
 
 const root = path.resolve(__dirname, '../..')
 const handler = fs.readFileSync(path.join(root, 'features/keystone/mcp/handler.ts'), 'utf8')
-const gate = fs.readFileSync(path.join(root, 'features/keystone/mcpGate.ts'), 'utf8')
+const gate = fs.readFileSync(path.join(root, 'features/keystone/mcp-oauth/http.ts'), 'utf8')
 
 test('MCP refuses anonymous callers before the handshake, tool list, schema or data', () => {
-  const refuse = handler.indexOf('const refused = await requireMcpSession(request, body);')
+  const refuse = handler.indexOf('const authorization = await authorizeMcpRequest(keystoneContext, request, body);')
   assert.ok(refuse > 0, 'gate present')
-  for (const marker of ["body.method === 'initialize'", "body.method === 'tools/list'", "body.method === 'tools/call'"]) {
+  for (const marker of ["body.method === 'tools/list'", "body.method === 'tools/call'"]) {
     assert.ok(handler.indexOf(marker) > refuse, `${marker} comes after the gate`)
   }
-  assert.match(handler, /if \(refused\) return refused;/)
+  assert.match(handler, /if \(authorization instanceof Response\) return authorization;/)
+  assert.match(handler, /await serveMcp\(request, body, MCP_SERVER/)
   assert.match(gate, /signedIn = Boolean\(context\.session\?\.itemId\)/)
-  assert.match(gate, /status: 401/)
+  assert.match(gate, /\n\s+401,\n/)
   assert.match(gate, /Sign in required/)
 })
 

@@ -6,6 +6,7 @@ import { permissions } from "./access";
 import { requirePostgresDatabaseUrl } from "./domain/database-url";
 import { requireSessionSecret } from "./domain/session-secret";
 import { databaseSessions } from "./domain/session-strategy";
+import { withMcpBearerSessions } from "./mcp-oauth/session";
 import { sendPasswordResetEmail } from "./lib/mail";
 import { models } from "./models";
 import { withFilterAccess } from "./filter-access";
@@ -101,7 +102,8 @@ export default withAuth(
       isAccessAllowed: ({ session }) => permissions.canAccessDashboard({ session }),
       basePath: "/dashboard",
     },
-    session: databaseSessions(sessionConfig),
+    // MCP OAuth bearer tokens resolve to the approving user; cookies and ofc_live_ API keys are unchanged.
+    session: withMcpBearerSessions(databaseSessions(sessionConfig) as any),
     graphql: {
       extendGraphqlSchema,
     },
