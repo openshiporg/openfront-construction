@@ -15,7 +15,7 @@ const canonicalEmail = (data: FormData) => value(data, "email").toLowerCase();
 
 export async function customerPaymentAction(_state: AccountState, data: FormData): Promise<AccountState> {
   const result = await keystoneClient<{ createCustomerPayment: { url: string } }>(`mutation StartCustomerPayment($requestId: ID!) { createCustomerPayment(requestId: $requestId) { url paymentId } }`, { requestId: value(data, "requestId") });
-  if (!result.success) return { message: "Payment could not be started. Reload and try again or contact the contractor." };
+  if (!result.success) return { message: "We couldn’t confirm your payment status. Do not pay again. Check with the contractor." };
   redirect(result.data.createCustomerPayment.url);
 }
 
