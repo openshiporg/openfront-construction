@@ -12,7 +12,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { id } = await params; const [site, user, request, search] = await Promise.all([getPublicConstructionSite(), getCustomerUser(), getCustomerRequest(id), searchParams]);
   if (!user) redirect(`/account?from=${encodeURIComponent(`/account/requests/${id}/payment`)}`);
   if (!request) notFound();
-  let notice = search.cancelled ? "Checkout was cancelled. No payment was taken." : "";
+  let notice = search.cancelled ? "If you’re unsure whether your payment went through, do not pay again. Check with the contractor." : "";
   if (search.session_id) {
     const response = await keystoneClient<{ reconcileCustomerPayment: { status: string } }>(`mutation ReconcilePayment($requestId: ID!, $sessionId: String!) { reconcileCustomerPayment(requestId: $requestId, sessionId: $sessionId) { status } }`, { requestId: id, sessionId: search.session_id });
     if (response.success && response.data.reconcileCustomerPayment.status === "settled") redirect(`/account/requests/${encodeURIComponent(id)}?paid=1`);
