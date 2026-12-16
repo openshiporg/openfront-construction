@@ -49,7 +49,7 @@ async function startProviderCheckout(context: KeystoneContext, args: {
 /** A pending attempt that already opened a provider session: ask the provider before starting another,
  * so a bank payment that is still clearing is never paid twice or orphaned. Returns the open session to
  * reuse, "expired" when the attempt was retired as failed, or null when there is no session yet. */
-async function existingCheckout(context: KeystoneContext, provider: any, payment: { id: string; status: string; reference: string } | null) {
+async function existingCheckout(context: KeystoneContext, provider: any, payment: { id: string; status: string; reference: string } | null, verifyOpen?: (raw: any) => Promise<void>) {
   if (!payment || payment.status !== "pending" || !payment.reference || payment.reference === "awaiting-provider") return null;
   const raw: any = await getPaymentStatus(provider, payment.reference);
   if (raw.status === "succeeded") {
@@ -57,7 +57,10 @@ async function existingCheckout(context: KeystoneContext, provider: any, payment
     throw new Error("Payment already received");
   }
   if (raw.status === "complete") throw new Error("Your payment is processing. Bank payments can take a few days to clear.");
-  if (raw.status === "open" && raw.data?.url) return { url: String(raw.data.url), paymentId: payment.id };
+  if (raw.status === "open" && raw.data?.url) {
+    if (verifyOpen) await verifyOpen(raw);
+    return { url: String(raw.data.url), paymentId: payment.id };
+  }
   if (raw.status === "expired") {
     await context.sudo().prisma.payment.updateMany({ where: { id: payment.id, status: "pending" }, data: { status: "failed" } });
     return "expired" as const;
@@ -68,7 +71,8 @@ async function existingCheckout(context: KeystoneContext, provider: any, payment
 /** Customer pays the deposit on their own accepted quote. */
 export async function createCustomerPayment(_root: unknown, { requestId }: { requestId: string }, context: KeystoneContext) {
   const session = humanSession(context); const actorId = session.itemId;
-  const request = await context.sudo().query.ServiceRequest.findOne({ where: { id: requestId }, query: "id status currencyCode quoteMinor acceptedSnapshot customer { id } company { id }" });
+  const readRequest = () => context.sudo().query.ServiceRequest.findOne({ where: { id: requestId }, query: "id status version currencyCode quoteMinor acceptedSnapshot customer { id } company { id }" });
+  const request = await readRequest();
   assertRequestOwner(request ? { customerId: request.customer?.id, status: request.status } : null, actorId);
   const companyId = request!.company?.id; if (!companyId) throw new Error("Request company unavailable");
   const company = await context.sudo().query.Company.findOne({ where: { id: companyId }, query: "id projects { id }" });
@@ -85,20 +89,65 @@ export async function createCustomerPayment(_root: unknown, { requestId }: { req
   let payment = await prisma.payment.findUnique({ where: { idempotencyKey: key } });
   if (payment?.status === "settled") throw new Error("Deposit already received");
   if (payment?.status === "reversed") throw new Error("This deposit was refunded. Contact the contractor to rebook.");
-  const open = await existingCheckout(context, provider, payment);
-  if (open === "expired") payment = await prisma.payment.findUnique({ where: { idempotencyKey: key } });
-  else if (open) return open;
-  // An expired/failed checkout is a finished attempt: retire it (keeps its history, frees the key)
-  // and start a new one with its own provider idempotency key, or Stripe replays the expired session.
+  const observed = payment;
+  const open = await existingCheckout(context, provider, observed, async raw => {
+    // An open URL is an observation, not authority to reuse a superseded receipt.
+    // Compare supplied evidence only; older sessions need not carry metadata.
+    const hold = () => { throw new Error("Deposit status requires review. Do not pay again. Contact the contractor."); };
+    const differs = (value: unknown, expected: unknown) => value != null && value !== expected;
+    const wrongCurrency = (value: unknown) => value != null && String(value).toUpperCase() !== request!.currencyCode.toUpperCase();
+    const snapshotText = (value: unknown) => JSON.stringify(value, (_key, item) =>
+      item && typeof item === "object" && !Array.isArray(item)
+        ? Object.fromEntries(Object.keys(item).sort().map(k => [k, item[k]])) : item);
+    const session = raw.data;
+    const metadata = session.metadata;
+    if (!observed || differs(session.id, observed.reference) || differs(session.status, "open") || session.payment_status === "paid" ||
+        differs(raw.amount, amount) || differs(session.amount_total, amount) || wrongCurrency(raw.currency) || wrongCurrency(session.currency) ||
+        wrongCurrency(snapshot.currencyCode) || differs(metadata?.paymentId, observed.id) || differs(metadata?.requestId, requestId) ||
+        (observed.projectId != null && differs(metadata?.projectId, observed.projectId)) || metadata?.progressClaimId) return hold();
+
+    const route = await companyStripeProvider(context, companyId);
+    const current = await readRequest();
+    const receipt = await prisma.payment.findUnique({ where: { idempotencyKey: key } });
+    // The company's first project is a creation default, not the original checkout binding.
+    if (route.id !== provider.id || route.code !== provider.code || route.getPaymentStatusFunction !== provider.getPaymentStatusFunction ||
+        !current || current.id !== requestId || current.status !== "payment_pending" || current.customer?.id !== actorId ||
+        current.company?.id !== companyId || current.version !== request!.version || current.currencyCode !== request!.currencyCode ||
+        current.quoteMinor !== request!.quoteMinor || snapshotText(current.acceptedSnapshot) !== snapshotText(request!.acceptedSnapshot) ||
+        !receipt || receipt.id !== observed.id || receipt.reference !== observed.reference || receipt.status !== "pending" ||
+        receipt.companyId !== observed.companyId || receipt.projectId !== observed.projectId || receipt.amountMinor !== observed.amountMinor ||
+        receipt.currencyCode !== observed.currencyCode || receipt.paymentProviderId !== observed.paymentProviderId ||
+        receipt.providerPaymentId !== observed.providerPaymentId) return hold();
+    for (const row of [observed, receipt]) {
+      if (row.idempotencyKey !== key || differs(row.direction, "receipt") || differs(row.companyId, companyId) ||
+          differs(row.paymentProviderId, provider.id) || differs(row.providerPaymentId, row.reference) ||
+          differs(row.amountMinor, BigInt(amount)) || wrongCurrency(row.currencyCode)) return hold();
+    }
+  });
+  if (open === "expired") {
+    const observedId = payment?.id;
+    payment = await prisma.payment.findUnique({ where: { idempotencyKey: key } });
+    if (!payment || payment.id !== observedId) throw new Error("Deposit status requires review. Do not pay again. Contact the contractor.");
+  } else if (open) return open;
+  const receipt = { paymentNumber: `RCPT-${requestId.slice(-10)}`, direction: "receipt", status: "pending", amountMinor: BigInt(amount), currencyCode: request!.currencyCode, paymentMethod: "card", idempotencyKey: key, companyId, projectId, paymentProviderId: provider.id, reference: "awaiting-provider" } as const;
   let providerKey = key;
   if (payment && (payment.status === "failed" || payment.status === "voided")) {
-    await prisma.payment.updateMany({ where: { id: payment.id, status: payment.status }, data: { idempotencyKey: `${key}:retired:${payment.id}` } });
-    providerKey = `${key}:after:${payment.id}`;
-    payment = await prisma.payment.findUnique({ where: { idempotencyKey: key } });
+    const prior = payment;
+    // Retire only the observed generation. Never publish a vacant active key.
+    payment = await context.transaction(async tx => {
+      const db = tx.sudo().prisma;
+      const retired = await db.payment.updateMany({
+        where: { id: prior.id, idempotencyKey: key, status: prior.status },
+        data: { idempotencyKey: `${key}:retired:${prior.id}` },
+      });
+      if (retired.count !== 1) throw new Error("Deposit status requires review. Do not pay again. Contact the contractor.");
+      return db.payment.create({ data: receipt });
+    });
+    providerKey = `${key}:after:${prior.id}`;
+  } else {
+    if (payment !== null) throw new Error("Deposit status requires review. Do not pay again. Contact the contractor.");
+    payment = await prisma.payment.create({ data: receipt });
   }
-  // Only this call's insert authorizes dispatch, never a previously observed receipt.
-  if (payment !== null) throw new Error("Deposit status requires review. Do not pay again. Contact the contractor.");
-  payment = await prisma.payment.create({ data: { paymentNumber: `RCPT-${requestId.slice(-10)}`, direction: "receipt", status: "pending", amountMinor: BigInt(amount), currencyCode: request!.currencyCode, paymentMethod: "card", idempotencyKey: key, companyId, projectId, paymentProviderId: provider.id, reference: "awaiting-provider" } });
   return startProviderCheckout(context, { payment, provider, amount, currency: request!.currencyCode, key: providerKey, projectId, requestId, description: `${amount < total ? "Deposit for" : "Payment for"} ${snapshot.serviceTitle || "accepted quote"}` });
 }
 
