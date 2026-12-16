@@ -96,7 +96,9 @@ export async function createCustomerPayment(_root: unknown, { requestId }: { req
     providerKey = `${key}:after:${payment.id}`;
     payment = await prisma.payment.findUnique({ where: { idempotencyKey: key } });
   }
-  if (!payment) payment = await prisma.payment.create({ data: { paymentNumber: `RCPT-${requestId.slice(-10)}`, direction: "receipt", status: "pending", amountMinor: BigInt(amount), currencyCode: request!.currencyCode, paymentMethod: "card", idempotencyKey: key, companyId, projectId, paymentProviderId: provider.id, reference: "awaiting-provider" } });
+  // Only this call's insert authorizes dispatch, never a previously observed receipt.
+  if (payment !== null) throw new Error("Deposit status requires review. Do not pay again. Contact the contractor.");
+  payment = await prisma.payment.create({ data: { paymentNumber: `RCPT-${requestId.slice(-10)}`, direction: "receipt", status: "pending", amountMinor: BigInt(amount), currencyCode: request!.currencyCode, paymentMethod: "card", idempotencyKey: key, companyId, projectId, paymentProviderId: provider.id, reference: "awaiting-provider" } });
   return startProviderCheckout(context, { payment, provider, amount, currency: request!.currencyCode, key: providerKey, projectId, requestId, description: `${amount < total ? "Deposit for" : "Payment for"} ${snapshot.serviceTitle || "accepted quote"}` });
 }
 
