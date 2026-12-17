@@ -24,12 +24,18 @@ const key = rules.requestPaymentKey('request', 'actor');
 const stop = new Error('dispatch boundary');
 const review = /Deposit status requires review/;
 
+function deferred() {
+  let resolve, reject;
+  const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
+  return { promise, resolve, reject };
+}
+
 function fixture(initial = null) {
   let row = initial;
   const sends = [];
   const provider = { id: 'route', company: { id: 'company' }, code: 'pp_stripe' };
-  const entered = Promise.withResolvers();
-  const release = Promise.withResolvers();
+  const entered = deferred();
+  const release = deferred();
   const mutation = load('mutations/payments.ts', {
     'node:crypto': require('node:crypto'), '../access': {}, '../domain/payment-settlement': rules,
     './workflows': {}, './request-booking': {}, '../lib/deposit-email': {},

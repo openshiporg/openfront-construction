@@ -11,13 +11,13 @@ const base = fs.readFileSync(path.join(__dirname, 'deposit-dispatch-ownership.te
   .replace('let row = initial', 'let row = null')
   .replace('async createPayment(_, args)', 'getPaymentStatus: ports.observe, async createPayment(_, args)')
   .replace('return { start:', 'ctx.prisma.payment = ports.payment; ctx.transaction = ports.transaction; release.resolve(); return { start:');
-const { fixture, key, stop } = Function('require', '__dirname', base + '\nreturn { fixture, key, stop };')(require, __dirname);
+const { fixture, key, stop, deferred } = Function('require', '__dirname', base + '\nreturn { fixture, key, stop, deferred };')(require, __dirname);
 const old = { id: 'old', status: 'failed', idempotencyKey: key, reference: 'session', providerPaymentId: 'session',
   amountMinor: 200n, currencyCode: 'USD', paymentProviderId: 'route', companyId: 'company', projectId: 'project' };
 const retired = id => key + ':retired:' + id;
 const successor = id => key + ':after:' + id;
 function gate() {
-  const hit = Promise.withResolvers(), go = Promise.withResolvers();
+  const hit = deferred(), go = deferred();
   return { hit: hit.promise, done: go.promise, release: go.resolve, pause() { hit.resolve(); return go.promise; } };
 }
 function setup({ status = 'failed', pause = () => {}, observe = assert.fail, fault } = {}) {
@@ -48,7 +48,7 @@ function setup({ status = 'failed', pause = () => {}, observe = assert.fail, fau
     };
   }
   async function transaction(fn) {
-    const prev = tail, done = Promise.withResolvers();
+    const prev = tail, done = deferred();
     tail = done.promise;
     await prev;
     try {
