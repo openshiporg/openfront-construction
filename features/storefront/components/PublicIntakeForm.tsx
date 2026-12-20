@@ -35,6 +35,11 @@ export function PublicIntakeForm({
 }) {
   const [state, action, pending] = useActionState(submitPublicIntakeAction, initialPublicIntakeState);
   const [idempotencyKey] = useState(() => crypto.randomUUID());
+  const [start, setStart] = useState("");
+  const [completion, setCompletion] = useState("");
+  const estimate = kind === "estimate_request";
+  // The picker emits YYYY-MM-DD. A later edit to Start can invalidate a prior selection.
+  const reversed = estimate && !!start && !!completion && completion < start;
   const isProject = mode === "project";
   const isTrade = mode === "trade";
 
@@ -113,8 +118,12 @@ export function PublicIntakeForm({
                 <option value="over_20m">Over $20M</option>
               </FormSelect>
             </label>
-            <label className="sf-field"><span>Start<Optional /></span><PlatformDateInput className="sf-input sf-date" name="desiredStart" /></label>
-            <label className="sf-field"><span>Completion<Optional /></span><PlatformDateInput className="sf-input sf-date" name="desiredCompletion" /></label>
+            <label className="sf-field"><span>Start<Optional /></span><PlatformDateInput className="sf-input sf-date" name="desiredStart" {...(estimate ? { value: start, onChange: setStart } : {})} /></label>
+            <label className="sf-field"><span>Completion<Optional /></span><PlatformDateInput className="sf-input sf-date" name="desiredCompletion"
+              {...(estimate ? { value: completion, onChange: setCompletion, min: start || undefined } : {})}
+              aria-invalid={reversed || undefined} aria-describedby={reversed ? "estimate-date-error" : undefined}
+            /></label>
+            {reversed && <p className="sf-error sf-span2" role="alert" id="estimate-date-error">Completion cannot be before the start date.</p>}
             <label className="sf-field"><span>Design stage<Optional /></span><input className="sf-input" name="designStage" maxLength={160} placeholder="Concept, schematic, permit set" /></label>
             <label className="sf-field"><span>Referred by<Optional /></span><input className="sf-input" name="referralSource" maxLength={240} /></label>
           </div>
@@ -150,7 +159,7 @@ export function PublicIntakeForm({
         </label>
         <p id="public-intake-boundary" className="sf-small">Do not send card, bank, ID, medical or incident details, or confidential files.</p>
         <div className="sf-track">
-          <button type="submit" disabled={pending} className="sf-pill sf-pill--primary">
+          <button type="submit" disabled={pending || reversed} className="sf-pill sf-pill--primary">
             {pending ? "Sending…" : isTrade ? "Send company details" : kind === "general_contact" ? "Send message" : kind === "rfp_invitation" ? "Send bid invitation" : "Send project request"}
             {pending ? null : <Check />}
           </button>
