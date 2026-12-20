@@ -7,6 +7,8 @@ export async function ProjectsPage({ searchParams }: { searchParams?: Promise<Re
   const [site, params] = await Promise.all([getPublicConstructionSite(), searchParams ?? Promise.resolve({} as Record<string, string | string[] | undefined>)]);
   if (!site) return <PublicShell site={null} />;
   const markets = [...new Set(site.projects.map(project => project.market).filter(Boolean))];
+  // Even a single named market needs an All link when it omits unclassified work.
+  const canFilter = markets.length > 1 || (markets.length === 1 && site.projects.some(project => !project.market));
   const requested = Array.isArray(params.market) ? params.market[0] : params.market;
   const market = requested && markets.includes(requested) ? requested : "";
   const projects = market ? site.projects.filter(project => project.market === market) : site.projects;
@@ -21,7 +23,7 @@ export async function ProjectsPage({ searchParams }: { searchParams?: Promise<Re
         </header>
         <section className="sf-section" aria-label="Published projects">
           <div className="sf-wrap">
-            {markets.length > 1 && (
+            {canFilter && (
               <nav aria-label="Filter by market" className="sf-segments">
                 <Track>
                   <Pill href="/projects" variant="quiet" size="sm" current={!market}>All</Pill>
