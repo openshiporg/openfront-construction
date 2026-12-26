@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 
+import { keepUnlessSaved } from "@/features/lib/form-reset";
 import { FormFeedback, fieldLabelClass, inputClass, pillClass, selectClass, textareaClass, trackClass } from "@/features/platform/components/kit";
 import { OptionSelect } from "@/features/platform/components/OptionSelect";
 import { PlatformDateInput } from "@/features/platform/components/PlatformDateTime";
@@ -19,7 +20,7 @@ export type PursuitFormValues = { id: string; stage: string; probabilityBps: num
 export function PursuitForm({ pursuit, stages }: { pursuit: PursuitFormValues; stages: Array<{ value: string; label: string }> }) {
   const [state, action, pending] = useActionState(updatePursuitAction, initialCommandState);
   return (
-    <form action={action} className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <form action={action} onReset={keepUnlessSaved(state.status === "success")} className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <input type="hidden" name="id" value={pursuit.id} />
       <label className={fieldLabelClass}>Stage
         <OptionSelect name="stage" defaultValue={pursuit.stage} className={selectClass}>
@@ -44,7 +45,7 @@ export type LeadFormValues = { id: string; status: string; organization: string;
 export function LeadForm({ lead, statuses }: { lead: LeadFormValues; statuses: Array<{ value: string; label: string }> }) {
   const [state, action, pending] = useActionState(updateLeadAction, initialCommandState);
   return (
-    <form action={action} className="grid min-w-0 gap-4 sm:grid-cols-2">
+    <form action={action} onReset={keepUnlessSaved(state.status === "success")} className="grid min-w-0 gap-4 sm:grid-cols-2">
       <input type="hidden" name="id" value={lead.id} />
       <label className={fieldLabelClass}>Status
         <OptionSelect name="status" defaultValue={lead.status} className={selectClass}>
