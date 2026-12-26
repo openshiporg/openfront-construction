@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 
 import { FormFeedback, fieldLabelClass, inputClass, pillClass, selectClass, trackClass } from "@/features/platform/components/kit";
+import { useNextRecordKey } from "@/features/platform/lib/use-next-record-key";
 import { initialCommandState } from "@/features/platform/projects/action-state";
 import { useRefreshOnSuccess } from "@/features/platform/projects/use-refresh-on-success";
 import { createTradePartnerAction, updateTradePartnerAction } from "../actions";
@@ -23,10 +24,10 @@ export function TradePartnerForm({ companyId, values = {} }: { companyId?: strin
   const [state, action, pending] = useActionState(editing ? updateTradePartnerAction : createTradePartnerAction, initialCommandState);
   useRefreshOnSuccess(state.status, state);
   // A new form after each successful create, so the next partner starts blank.
-  const formKey = !editing && state.status === "success" ? state.itemId : "form";
+  const nextRecordKey = useNextRecordKey(state);
 
   return (
-    <form key={formKey} action={action} onReset={keepUnlessSaved(state.status === "success")} className="grid min-w-0 gap-4 p-4 sm:grid-cols-2 md:p-5 xl:grid-cols-4">
+    <form key={editing ? "form" : nextRecordKey} action={action} onReset={keepUnlessSaved(state.status === "success")} className="grid min-w-0 gap-4 p-4 sm:grid-cols-2 md:p-5 xl:grid-cols-4">
       {editing ? <input type="hidden" name="id" value={values.id} /> : <input type="hidden" name="companyId" value={companyId} />}
       <label className={`${fieldLabelClass} sm:col-span-2`}>Name<input name="name" required maxLength={240} defaultValue={values.name ?? ""} className={inputClass} /></label>
       <label className={fieldLabelClass}>Type

@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 
 import { FormFeedback, fieldLabelClass, inputClass, pillClass, textareaClass, trackClass } from "@/features/platform/components/kit";
+import { useNextRecordKey } from "@/features/platform/lib/use-next-record-key";
 import { initialCommandState } from "@/features/platform/projects/action-state";
 import { useRefreshOnSuccess } from "@/features/platform/projects/use-refresh-on-success";
 import { createCostCodeAction, setCostCodeActiveAction, updateCostCodeAction } from "../actions";
@@ -14,9 +15,9 @@ export function CostCodeForm({ companyId, values = {} }: { companyId?: string; v
   const editing = Boolean(values.id);
   const [state, action, pending] = useActionState(editing ? updateCostCodeAction : createCostCodeAction, initialCommandState);
   useRefreshOnSuccess(state.status, state);
-  const formKey = !editing && state.status === "success" ? state.itemId : "form";
+  const nextRecordKey = useNextRecordKey(state);
   return (
-    <form key={formKey} action={action} onReset={keepUnlessSaved(state.status === "success")} className="grid min-w-0 gap-4 p-4 sm:grid-cols-2 md:p-5 lg:grid-cols-[8rem_minmax(0,1fr)_minmax(0,14rem)]">
+    <form key={editing ? "form" : nextRecordKey} action={action} onReset={keepUnlessSaved(state.status === "success")} className="grid min-w-0 gap-4 p-4 sm:grid-cols-2 md:p-5 lg:grid-cols-[8rem_minmax(0,1fr)_minmax(0,14rem)]">
       {editing ? <input type="hidden" name="id" value={values.id} /> : <input type="hidden" name="companyId" value={companyId} />}
       <label className={fieldLabelClass}>Code
         {editing
